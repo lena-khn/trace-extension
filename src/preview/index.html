@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Trace extension design preview</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        background: #1a1a1a;
+        color: #d4d4d4;
+        font: 13px system-ui, sans-serif;
+      }
+      .banner {
+        padding: 12px 16px;
+        border: 1px dashed #e5383b;
+        border-radius: 8px;
+        margin-bottom: 24px;
+        color: #fff;
+      }
+      h2 {
+        font-size: 14px;
+        margin: 24px 0 12px;
+        color: #fff;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+        align-items: flex-start;
+      }
+      figure {
+        margin: 0;
+      }
+      figcaption {
+        margin-bottom: 8px;
+      }
+      figcaption b {
+        color: #fff;
+      }
+      .sample {
+        color: #e5383b;
+        font-weight: 600;
+      }
+      iframe {
+        display: block;
+        border: 1px solid #333;
+        border-radius: 8px;
+        background: #050505;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="banner">
+      Design preview for review. Frames marked <span class="sample">SAMPLE DATA</span> use made-up accounts and
+      subscriptions, not Gmail or Trace data. Buttons do nothing here. This page is never included in the extension
+      build.
+    </div>
+
+    <h2>Side panel (380 × 760)</h2>
+    <div class="row" id="panel"></div>
+
+    <h2>Cancel a subscription (tap a row)</h2>
+    <div class="row" id="cancel"></div>
+
+    <h2>Toolbar popup (340 wide)</h2>
+    <div class="row" id="popup"></div>
+
+    <script>
+      const panel = [
+        ['signed-out', 'Signed out', false],
+        ['signed-out&notice=error', 'Signed out, with an error message', false],
+        ['no-gmail', 'Signed in, no Gmail', true],
+        ['scanning', 'First scan running', true],
+        ['empty', 'Nothing found, one inbox needs reconnecting', true],
+        ['ready', 'With subscriptions (Phase 1)', true],
+        ['with-detections', 'With new-email detections (Phase 2 design)', true],
+        ['error', 'Couldn’t load', true],
+        ['offline', 'Offline', true],
+      ];
+      const popup = [
+        ['signed-out', 'Signed out', false, 230],
+        ['no-gmail', 'No Gmail', true, 230],
+        ['scanning', 'First scan running', true, 230],
+        ['ready', 'With subscriptions', true, 320],
+      ];
+      const fig = (surface, [state, label, sample, height], width) =>
+        `<figure><figcaption><b>${label}</b>${sample ? ' · <span class="sample">SAMPLE DATA</span>' : ''}</figcaption>` +
+        `<iframe src="./frame.html?surface=${surface}&state=${state}" width="${width}" height="${height ?? 760}"></iframe></figure>`;
+      document.getElementById('panel').innerHTML = panel.map((p) => fig('sidepanel', p, 380)).join('');
+      document.getElementById('popup').innerHTML = popup.map((p) => fig('popup', p, 340)).join('');
+      // Netflix rows use Review (no script exists); "Mockflix" Cancel states show the future flow.
+      const cancel = [
+        ['review', 'Review: no automation yet (every merchant today)'],
+        ['review-suspended', 'Review: script paused after failures'],
+        ['confirm', 'Review: before opening the merchant'],
+        ['in-progress', 'Review: finishing on the merchant’s page'],
+        ['awaiting-proof', 'Reported, waiting for the email'],
+        ['cancelled', 'Cancelled (proof received)'],
+        ['cancel', 'Cancel: healthy script (future)'],
+        ['sign-in', 'Cancel: waiting for sign-in (future)'],
+        ['running', 'Cancel: running (future)'],
+        ['final', 'Cancel: last confirmation (future)'],
+        ['ran-ok', 'Cancel: merchant showed success (future)'],
+        ['ran-stopped', 'Cancel: page changed, stopped (future)'],
+        ['ran-mfa', 'Cancel: merchant asked to verify (future)'],
+      ];
+      document.getElementById('cancel').innerHTML = cancel
+        .map(
+          ([d, label]) =>
+            `<figure><figcaption><b>${label}</b> · <span class="sample">SAMPLE DATA</span></figcaption>` +
+            `<iframe src="./frame.html?surface=sidepanel&detail=${d}" width="380" height="640"></iframe></figure>`,
+        )
+        .join('');
+    </script>
+  </body>
+</html>

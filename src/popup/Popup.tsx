@@ -1,0 +1,100 @@
+import { useEffect, useState } from 'react';
+import { Icon } from '../components/Icon';
+import {
+  Button,
+  Glow,
+  LogoMark,
+  SpendingAmount,
+  UnconvertedNote,
+  openDashboard,
+} from '../components/ui';
+import { traceAppUrl } from '../lib/config';
+import { currentWindowId, openSidePanel } from '../lib/chrome';
+import { formatMoney } from '../lib/money';
+import type { ViewState } from '../types';
+
+/**
+ * Compact summary: monthly spending, a button that opens the side panel, and Open Full Dashboard
+ * (the Web App) once signed in. `appUrl`: the Web App's address; the preview passes its own.
+ */
+export function Popup({ state, appUrl = traceAppUrl }: { state: ViewState; appUrl?: string | null }) {
+  const [windowId, setWindowId] = useState<number | null>(null);
+  useEffect(() => {
+    void currentWindowId().then(setWindowId);
+  }, []);
+
+  const newCount = state.kind === 'ready' ? (state.detections?.length ?? 0) : 0;
+
+  return (
+    <div className="surface surface--popup">
+      <Glow />
+      <div className="popup rise">
+        <div className="popup__top">
+          <span className="popup__brand">
+            <LogoMark size="popup" />
+            <span className="popup__logo">Trace</span>
+          </span>
+          {newCount > 0 && <span className="tag">{newCount} new</span>}
+        </div>
+        <div className="popup__amount">{summary(state)}</div>
+        <Button variant="light" block onClick={() => openSidePanel(windowId)}>
+          Open Trace
+          <Icon name="arrowRight" size={16} />
+        </Button>
+        {appUrl && (state.kind === 'ready' || state.kind === 'empty') && (
+          <Button variant="ghost" block onClick={() => openDashboard(appUrl)}>
+            Open Full Dashboard
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function summary(state: ViewState) {
+  switch (state.kind) {
+    case 'loading':
+      return <p className="body">Loading…</p>;
+    case 'not-configured':
+      return <p className="body">This build isn’t set up yet.</p>;
+    case 'signed-out':
+      return <p className="body">Sign in to see what your subscriptions cost each month.</p>;
+    case 'error':
+      return (
+        <p className="body">{state.offline ? 'You’re offline.' : 'Couldn’t load Trace.'} Open Trace to try again.</p>
+      );
+    case 'no-gmail':
+      return <p className="body">Connect Gmail to see your monthly subscription spending.</p>;
+    case 'empty':
+      return (
+        <>
+          <span className="label">Monthly subscription spending</span>
+          <p className="body">
+            {state.accounts.some((a) => a.scanning) ? 'Trace is reading your inbox.' : 'No subscriptions found yet.'}
+          </p>
+        </>
+      );
+    case 'ready':
+      return (
+        <>
+          <span className="label">Monthly subscription spending</span>
+          {state.spending ? (
+            <SpendingAmount monthly={state.spending.monthly} />
+          ) : (
+            <p className="body">Total not available.</p>
+          )}
+          <p className="body">
+            {activeLine(state.subscriptions.filter((s) => s.verification.state === 'verified').length, state.trials?.length ?? 0)}
+            {state.spending && ` · ${formatMoney(state.spending.upcoming30)} in the next 30 days`}
+          </p>
+          {state.spending && <UnconvertedNote count={state.spending.unconvertedCount} />}
+        </>
+      );
+  }
+}
+
+/** "3 active · 1 free trial", as in the side panel. */
+export function activeLine(active: number, trials: number): string {
+  const trialText = trials > 0 ? ` · ${trials} free ${trials === 1 ? 'trial' : 'trials'}` : '';
+  return `${active} active${trialText}`;
+}
