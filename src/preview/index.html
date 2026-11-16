@@ -64,10 +64,42 @@
     <h2>Cancel a subscription (tap a row)</h2>
     <div class="row" id="cancel"></div>
 
+    <h2>Cancel automatically: the Trace Cancel window (420 × 640), in order</h2>
+    <div class="row" id="auto"></div>
+
     <h2>Toolbar popup (340 wide)</h2>
     <div class="row" id="popup"></div>
 
     <script>
+      // Automatic cancel (not live for any merchant yet): Spotify wording from the 2026-11-17 recording.
+      const auto = [
+        ['consent', '1. First time: what Trace will and won’t do'],
+        ['ready', '2. Start (Chrome then asks for spotify.com access)'],
+        ['running', '3. Clicking through in the Spotify tab'],
+        ['login', '3a. Signed out: you sign in in the tab'],
+        ['challenge', '3b. Spotify checks it’s you'],
+        ['away', '3c. Tab left spotify.com (e.g. Google sign-in)'],
+        ['confirm', '4. At the final button: your decision'],
+        ['confirm-fee', '4a. Same, when the page shows a fee'],
+        ['confirming', '5. You tapped Confirm cancel'],
+        ['submitted', '6a. Spotify showed its success screen'],
+        ['unknown', '6b. Trace couldn’t see the result'],
+        ['kept', '6c. You tapped Keep subscription'],
+        ['failed', 'Stopped: the page changed'],
+        ['failed-fee', 'Stopped: fee appeared after Confirm screen'],
+        ['store-billed', 'Not offered: billed by Apple / Google Play'],
+        ['not-available', 'Not offered: no signed script for this merchant'],
+        ['no-site-access', 'You declined Chrome’s site access'],
+        ['signed-out', 'Extension not signed in'],
+        ['not-found', 'Not this account’s subscription'],
+      ];
+      document.getElementById('auto').innerHTML = auto
+        .map(
+          ([state, label]) =>
+            `<figure><figcaption><b>${label}</b> · <span class="sample">SAMPLE DATA</span></figcaption>` +
+            `<iframe src="./frame.html?surface=autocancel&state=${state}" width="420" height="640"></iframe></figure>`,
+        )
+        .join('');
       const panel = [
         ['signed-out', 'Signed out', false],
         ['signed-out&notice=error', 'Signed out, with an error message', false],

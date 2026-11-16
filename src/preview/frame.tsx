@@ -6,6 +6,8 @@ import { SidePanel } from '../sidepanel/SidePanel';
 import type { SettingsApi } from '../sidepanel/NotificationSettings';
 import { ALL_ON, type Prefs } from '../notify/feed';
 import type { Actions, Activity } from '../types';
+import { AutoCancelView, type ViewActions } from '../cancel/auto/AutoCancel';
+import { AUTO_SAMPLES } from './autoCancelSamples';
 import { sampleControls } from './cancelSamples';
 import { sampleStates, type SampleName } from './samples';
 
@@ -49,8 +51,13 @@ const ready = sampleStates.ready;
 const netflix =
   ready.kind === 'ready' ? ready.subscriptions.find((s) => s.provider === 'Netflix')! : null;
 
+const auto = AUTO_SAMPLES[params.get('state') ?? ''] ?? AUTO_SAMPLES.confirm!;
+const autoActions: ViewActions = { consent: noop, begin: noop, keep: noop, confirm: noop, cancelled: noop };
+
 mount(
-  params.get('surface') === 'popup' ? (
+  params.get('surface') === 'autocancel' ? (
+    <AutoCancelView setup={auto.setup} run={auto.run} error={auto.error} busy={false} on={autoActions} />
+  ) : params.get('surface') === 'popup' ? (
     <Popup state={state} appUrl={params.get('app') ? 'about:blank' : null} />
   ) : detail && netflix ? (
     <div className="surface surface--panel">

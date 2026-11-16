@@ -32,7 +32,7 @@ import { verifyScripts } from './verify';
 // pages in a normal tab; the final cancel click happens only after "Confirm cancel" here.
 // [CONFIRM-FIGMA] No design frame yet: built from the extension's existing classes.
 
-type Setup =
+export type Setup =
   | { kind: 'loading' }
   | { kind: 'signed_out' }
   | { kind: 'not_found' }
@@ -161,6 +161,42 @@ export function AutoCancel({ subscriptionId }: { subscriptionId: string | null }
     }
   };
 
+  return (
+    <AutoCancelView
+      setup={setup}
+      run={run}
+      error={error}
+      busy={busy}
+      on={{
+        consent: () => void consent(),
+        begin: () => void begin(),
+        keep: () => apply(userKeeps(stateRef.current)),
+        confirm: () => apply(userConfirms(stateRef.current)),
+        cancelled: () => void iCancelled(),
+      }}
+    />
+  );
+}
+
+export type ViewActions = { consent(): void; begin(): void; keep(): void; confirm(): void; cancelled(): void };
+
+/**
+ * What the Cancel window shows for one setup step or run phase. No Chrome or Trace calls: the design
+ * preview (src/preview) renders it with sample data.
+ */
+export function AutoCancelView({
+  setup,
+  run,
+  error,
+  busy,
+  on,
+}: {
+  setup: Setup;
+  run: RunState;
+  error: string | null;
+  busy: boolean;
+  on: ViewActions;
+}) {
   const shell = (title: string, body: React.ReactNode) => (
     <div className="surface surface--panel">
       <div className="glow" aria-hidden="true" />
@@ -217,7 +253,7 @@ export function AutoCancel({ subscriptionId }: { subscriptionId: string | null }
           <li>If {plan.name} asks to check it’s you, finish that in the tab.</li>
           <li>We record only whether each step worked, never what’s on the page.</li>
         </ul>
-        <button type="button" className="button button--light button--block" disabled={busy} onClick={() => void consent()}>
+        <button type="button" className="button button--light button--block" disabled={busy} onClick={on.consent}>
           Continue
         </button>
         {plan.url && (
@@ -236,7 +272,7 @@ export function AutoCancel({ subscriptionId }: { subscriptionId: string | null }
           Trace opens {site} in a new tab and clicks through to the cancel button. Chrome will ask once to let Trace
           use {site}.
         </p>
-        <button type="button" className="button button--light button--block" disabled={busy} onClick={() => void begin()}>
+        <button type="button" className="button button--light button--block" disabled={busy} onClick={on.begin}>
           Start
         </button>
         {pageLink(plan)}
@@ -265,10 +301,10 @@ export function AutoCancel({ subscriptionId }: { subscriptionId: string | null }
             </p>
           )}
           {/* Keep subscription has the focus: confirming is always a deliberate tap. */}
-          <button type="button" className="button button--ghost button--block" autoFocus onClick={() => apply(userKeeps(stateRef.current))}>
+          <button type="button" className="button button--ghost button--block" autoFocus onClick={on.keep}>
             Keep subscription
           </button>
-          <button type="button" className="button button--danger button--block" onClick={() => apply(userConfirms(stateRef.current))}>
+          <button type="button" className="button button--danger button--block" onClick={on.confirm}>
             Confirm cancel
           </button>
         </>,
@@ -295,7 +331,7 @@ export function AutoCancel({ subscriptionId }: { subscriptionId: string | null }
                 : `Trace couldn’t finish automatically. You can finish in the tab with ${plan.name}’s official steps.`}
           </p>
           {pageLink(plan)}
-          <button type="button" className="button button--light button--block" disabled={busy} onClick={() => void iCancelled()}>
+          <button type="button" className="button button--light button--block" disabled={busy} onClick={on.cancelled}>
             I’ve cancelled
           </button>
         </>,
