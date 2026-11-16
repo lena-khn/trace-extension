@@ -1,0 +1,24 @@
+{
+  "guide_key": "spotify",
+  "version": 2,
+  "engine": 1,
+  "verified_at": "2026-11-17",
+  "platforms": ["chrome_ext"],
+  "start_url": "https://www.spotify.com/account/subscription/manage/",
+  "allowed_origins": ["https://www.spotify.com", "https://accounts.spotify.com"],
+  "login": {
+    "detect": { "url_match": ["https://accounts.spotify.com/*login*"] },
+    "done": { "url_match": ["https://www.spotify.com/*account/*"] },
+    "show_page": true
+  },
+  "challenge_detect": { "url_match": [], "selector_any": [] },
+  "steps": [
+    { "id": "open_cancel", "kind": "click", "find": { "role": "button", "text_any": ["Cancel subscription"] }, "timeout_ms": 15000 },
+    { "id": "continue", "kind": "final", "find": { "role": "button", "text_any": ["Continue to cancel"] }, "timeout_ms": 15000,
+      "summary": { "read_text_near": "continue", "max_chars": 160 } }
+  ],
+  "retention_skips": [],
+  "stop_if_text_present": ["termination fee", "cancellation fee", "early termination", "penalty", "you will be charged"],
+  "timeouts_ms": { "step": 10000, "total": 120000 },
+  "review": "Recorded 2026-11-17 on a real Spotify Premium Individual account (Pakistan, English: /pk-en/), up to the final button, which was NOT pressed. Signed out: www.spotify.com/account/subscription/manage/ redirects to accounts.spotify.com/en/login?continue=... (login detect). Manage page: <button> 'Cancel subscription' (one exact match; a separate hidden 'Cancel' filter button doesn't match). It opens www.spotify.com/pk-en/account/cancel/ ('How you listen will change ... you'll switch over to our free service on <date>') with <button> 'Continue to cancel' and 'Back to account'. No retention offer was shown on this account. Whether 'Continue to cancel' cancels at once or opens one more page is NOT known: it is treated as the final step, so Trace presses it only after the user's Confirm. Not recorded: the success screen (phase 4), other languages (e.g. /pk-ur/ Urdu), Family/Duo plans, partner billing, Google/Apple/Facebook sign-in. [CONFIRM-LEGAL] terms review pending."
+}

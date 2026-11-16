@@ -1,0 +1,25 @@
+{
+  "guide_key": "claude",
+  "version": 2,
+  "engine": 1,
+  "verified_at": "2026-11-17",
+  "platforms": ["chrome_ext"],
+  "start_url": "https://claude.ai/settings/billing",
+  "allowed_origins": ["https://claude.ai"],
+  "login": {
+    "detect": { "url_match": ["https://claude.ai/login*"] },
+    "done": { "url_match": ["https://claude.ai/*settings/billing*"] },
+    "show_page": true
+  },
+  "challenge_detect": { "url_match": [], "selector_any": [] },
+  "steps": [
+    { "id": "billing", "kind": "wait", "until": { "text_any": ["Cancel plan"] }, "timeout_ms": 15000 },
+    { "id": "open_cancel", "kind": "click", "find": { "role": "button", "text_any": ["Cancel"] } },
+    { "id": "cancel_plan", "kind": "final", "find": { "role": "button", "text_any": ["Cancel plan"] },
+      "summary": { "read_text_near": "cancel_plan", "max_chars": 160 } }
+  ],
+  "retention_skips": [],
+  "stop_if_text_present": ["termination fee", "cancellation fee", "early termination", "penalty", "you will be charged"],
+  "timeouts_ms": { "step": 10000, "total": 120000 },
+  "review": "Recorded 2026-11-17 on a real Claude Pro (monthly) account, up to the final button, which was NOT pressed. Signed out: claude.ai/settings/billing redirects to claude.ai/login?...returnTo=/settings/billing (login detect). Signed in it becomes claude.ai/new#settings/billing: a Settings window whose 'Cancellation' section reads 'Cancel plan' with one <button> 'Cancel'. That opens a role=dialog 'You're just getting started' (usage stats) with <button> 'Keep your Pro plan' and <button> 'Cancel plan'. Whether 'Cancel plan' cancels at once or asks for a reason first is NOT known: it is treated as the final step, so Trace presses it only after the user's Confirm. Not recorded: the success screen (phase 4), Max/Team plans, Apple/Google-billed plans (those go to the store), Google sign-in (leaves claude.ai: the run waits until it's back). [CONFIRM-LEGAL] terms review pending."
+}
