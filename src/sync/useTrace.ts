@@ -13,6 +13,7 @@ import {
   fetchExtensionInbox,
   fetchRates,
   inInbox,
+  fromConnectedInbox,
   fetchSpending,
   fetchSubscriptionSources,
   fetchSubscriptions,
@@ -148,7 +149,7 @@ export function useTrace(): { view: ViewState; activity: Activity; actions: Acti
         priceIncreases,
       ] = await withTimeout(
         Promise.all([
-          noInboxHere ? Promise.resolve(null) : fetchSpending(inbox),
+          noInboxHere ? Promise.resolve(null) : fetchSpending(inbox, allAccounts.map((a) => a.id)),
           fetchSubscriptions(),
           fetchSubscriptionSources().catch(() => new Map<string, string[]>()),
           fetchRates(),
@@ -162,9 +163,14 @@ export function useTrace(): { view: ViewState; activity: Activity; actions: Acti
         'load',
       );
       if (id !== loadId.current) return;
+      // Subscriptions found only by a disconnected inbox are kept in the database but not shown.
+      const connected = new Set(allAccounts.map((a) => a.id));
       const subscriptions = noInboxHere
         ? []
-        : withSources(rows, sources, allAccounts).filter((s) => inInbox(s, inbox));
+        : withSources(rows, sources, allAccounts).filter(
+            (s) => inInbox(s, inbox) && fromConnectedInbox(s, connected),
+          );
+      const shownIds = new Set(subscriptions.map((s) => s.id));
       setSelectedInbox(inbox);
       const fresh: Loaded = {
         accounts,
@@ -174,11 +180,15 @@ export function useTrace(): { view: ViewState; activity: Activity; actions: Acti
         cardRoutes,
         trials: noInboxHere
           ? []
-          : trials.filter((t) => inbox == null || t.accountIds.includes(inbox)),
+          : trials.filter(
+              (t) =>
+                (inbox == null || t.accountIds.includes(inbox)) &&
+                (t.accountIds.length === 0 || t.accountIds.some((a) => connected.has(a))),
+            ),
         awaitingProof,
         // Savings are counted per Trace login; shown only when this inbox is the user's only one.
         savings: scope.otherInboxes === 0 ? savings : null,
-        priceIncreases,
+        priceIncreases: priceIncreases.filter((p) => shownIds.has(p.subscriptionId)),
         otherInboxes: scope.otherInboxes,
         at: new Date().toISOString(),
       };
