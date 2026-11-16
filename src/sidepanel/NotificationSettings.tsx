@@ -3,6 +3,15 @@ import { Icon } from '../components/Icon';
 import { Button, Section } from '../components/ui';
 import { PREF_KEYS, PREF_LABELS, type PrefKey, type Prefs } from '../notify/feed';
 import { fromTimeInput, REMINDER_DAY_CHOICES, toTimeInput, type ReminderTime } from '../api/push';
+import { fetchProInfo, priceLine, type ProInfo } from '../api/plan';
+import { ProLock, type ExtensionProFeature } from '../components/ProLock';
+
+/** Switches whose notifications only Pro gets (the server holds them back on Free: 20261116120000). */
+export const PRO_PREFS: Partial<Record<PrefKey, ExtensionProFeature>> = {
+  renewals: 'renewal_alerts',
+  trials: 'trial_alerts',
+  price_changes: 'price_hike_alerts',
+};
 
 // This Chrome's notification switches. They belong to this install only: the Trace app keeps its own.
 
@@ -85,6 +94,19 @@ export function NotificationSettings({ api, onBack }: { api: SettingsApi; onBack
   const [saving, setSaving] = useState<PrefKey | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [checked, setChecked] = useState(false);
+  const [pro, setPro] = useState<ProInfo | null>(null);
+  const [lock, setLock] = useState<ExtensionProFeature | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    fetchProInfo().then(
+      (info) => live && setPro(info),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
 
   useEffect(() => {
     void api.permission().then(setPermission);
@@ -124,23 +146,31 @@ export function NotificationSettings({ api, onBack }: { api: SettingsApi; onBack
         {!prefs && !problem && <p className="body">Loading…</p>}
         {prefs && (
           <div className="settings glass">
-            {PREF_KEYS.map((key) => (
-              <label key={key} className="settings__row">
-                <span className="settings__text">
-                  <span className="settings__title">{PREF_LABELS[key].title}</span>
-                  <span className="settings__hint">{PREF_LABELS[key].text}</span>
-                </span>
-                <input
-                  type="checkbox"
-                  role="switch"
-                  className="switch"
-                  checked={prefs[key]}
-                  disabled={saving === key}
-                  aria-checked={prefs[key]}
-                  onChange={() => void toggle(key)}
-                />
-              </label>
-            ))}
+            {PREF_KEYS.map((key) => {
+              // Free: a Pro alert's switch shows off and opens the Pro popup; the saved choice is kept.
+              const locked = pro?.tier === 'free' ? PRO_PREFS[key] : undefined;
+              const on = locked ? false : prefs[key];
+              return (
+                <label key={key} className="settings__row">
+                  <span className="settings__text">
+                    <span className="settings__title">
+                      {PREF_LABELS[key].title}
+                      {locked && <span className="tag pro-dialog__tag settings__pro">Pro</span>}
+                    </span>
+                    <span className="settings__hint">{PREF_LABELS[key].text}</span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    className="switch"
+                    checked={on}
+                    disabled={saving === key}
+                    aria-checked={on}
+                    onChange={() => (locked ? setLock(locked) : void toggle(key))}
+                  />
+                </label>
+              );
+            })}
           </div>
         )}
         {api.loadTime && api.saveTime && <ReminderTimeSettings load={api.loadTime} save={api.saveTime} />}
@@ -156,6 +186,7 @@ export function NotificationSettings({ api, onBack }: { api: SettingsApi; onBack
           {checked ? 'Checked just now' : 'Check now'}
         </Button>
       </Section>
+      {lock && <ProLock feature={lock} price={pro ? priceLine(pro.prices) : null} onClose={() => setLock(null)} />}
     </>
   );
 }

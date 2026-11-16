@@ -16,7 +16,11 @@ export type ExtensionEvent =
   | 'cancellation_clicked'
   | 'review_clicked'
   /** A provider's cancel or help page (or a search) was opened. Never a cancellation by itself. */
-  | 'cancellation_page_opened';
+  | 'cancellation_page_opened'
+  /** The Pro lock popup (migration 20261116150000): shown, dismissed, Upgrade clicked. */
+  | 'pro_prompt_shown'
+  | 'pro_prompt_dismissed'
+  | 'pro_upgrade_clicked';
 
 export type EventMetadata = Partial<{
   reason: string;
@@ -28,6 +32,9 @@ export type EventMetadata = Partial<{
   inboxes: number;
   subscription_id: string;
   account_id: string;
+  /** A Pro feature key and the popup kind ('lock'): short codes only. */
+  feature: string;
+  kind: string;
 }>;
 
 const INSTALL_KEY = 'trace.installId';
