@@ -27,9 +27,24 @@ export function externallyConnectable(url: string | null | undefined): { matches
 }
 
 /** Messages the Web App may send; anything else is ignored. */
-export type WebAppMessage = { type: 'trace:who' } | { type: 'trace:handoff' };
+export type WebAppMessage =
+  | { type: 'trace:who' }
+  | { type: 'trace:handoff' }
+  /** "Cancel automatically": open the Cancel window for this subscription (nothing runs until the user starts it there). */
+  | { type: 'trace:cancel'; subscriptionId: string };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function asWebAppMessage(value: unknown): WebAppMessage | null {
-  const type = (value as { type?: unknown } | null)?.type;
-  return type === 'trace:who' || type === 'trace:handoff' ? { type } : null;
+  const v = value as { type?: unknown; subscriptionId?: unknown } | null;
+  const type = v?.type;
+  if (type === 'trace:who' || type === 'trace:handoff') return { type };
+  if (type === 'trace:cancel' && typeof v?.subscriptionId === 'string' && UUID.test(v.subscriptionId))
+    return { type, subscriptionId: v.subscriptionId.toLowerCase() };
+  return null;
+}
+
+/** The Cancel window's page, for one subscription. */
+export function cancelWindowPath(subscriptionId: string): string {
+  return `cancel/auto/index.html?sub=${encodeURIComponent(subscriptionId)}`;
 }

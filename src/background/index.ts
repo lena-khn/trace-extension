@@ -4,7 +4,7 @@ import { installId } from '../api/analytics';
 import { browserTimezone, chromePermission, extensionVersion, markClicked, markShown, pendingFor, registerInstall } from '../api/notifications';
 import { supabase } from '../api/supabase';
 import { traceAppUrl } from '../lib/config';
-import { asWebAppMessage, webAppOrigin } from '../lib/webApp';
+import { asWebAppMessage, cancelWindowPath, webAppOrigin } from '../lib/webApp';
 import { ensurePushSubscription } from '../api/push';
 import {
   NOTIFICATION_PREFIX,
@@ -155,6 +155,14 @@ const WEB_APP_ORIGIN = webAppOrigin(traceAppUrl);
 chrome.runtime.onMessageExternal.addListener((raw: unknown, sender, reply) => {
   const message = asWebAppMessage(raw);
   if (!message || !WEB_APP_ORIGIN || sender.origin !== WEB_APP_ORIGIN) return;
+  if (message.type === 'trace:cancel') {
+    // Opens Trace's own Cancel window. Nothing runs until the user starts it there, and the final
+    // cancel click needs their Confirm in that window.
+    void chrome.windows
+      .create({ url: chrome.runtime.getURL(cancelWindowPath(message.subscriptionId)), type: 'popup', width: 420, height: 640, focused: true })
+      .then(() => reply({ opened: true }), () => reply({ error: 'failed' }));
+    return true;
+  }
   void answerWebApp(message.type).then(reply, () => reply({ error: 'failed' }));
   return true;
 });

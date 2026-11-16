@@ -8,13 +8,14 @@ describe('manifest', () => {
     expect(manifest.background).toEqual({ service_worker: 'background.js', type: 'module' });
   });
 
-  it('asks for no website access at all (automated cancellation ships no merchant scripts yet)', () => {
+  it('asks for no website access up front; merchant sites only when the user starts an automatic cancel', () => {
     expect(manifest).not.toHaveProperty('host_permissions');
     expect(manifest).not.toHaveProperty('content_scripts');
-    // Added back only with the first tested merchant script (the store rejects unused permissions).
-    expect(manifest).not.toHaveProperty('optional_host_permissions');
-    // notifications + alarms: Chrome notifications checked on an alarm (no website access).
-    expect([...manifest.permissions].sort()).toEqual(['alarms', 'identity', 'notifications', 'sidePanel', 'storage']);
+    // Optional, per merchant, requested from the user's click in the Cancel window (src/cancel/auto).
+    // The Chrome Web Store rejects unused permissions: release this only with a tested, signed script.
+    expect(manifest.optional_host_permissions.length).toBe(14);
+    // scripting: injects the bundled cancel engine into the tab Trace opened (no remote code).
+    expect([...manifest.permissions].sort()).toEqual(['alarms', 'identity', 'notifications', 'scripting', 'sidePanel', 'storage']);
   });
 
   it('declares the Trace icon at every size Chrome and the Web Store use, and each file exists', () => {

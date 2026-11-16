@@ -31,6 +31,23 @@
     "sidePanel",
     "identity",
     "notifications",
-    "alarms"
+    "alarms",
+    "scripting"
+  ],
+  "optional_host_permissions": [
+    "https://*.netflix.com/*",
+    "https://*.spotify.com/*",
+    "https://*.disneyplus.com/*",
+    "https://*.hbomax.com/*",
+    "https://*.hulu.com/*",
+    "https://*.microsoft.com/*",
+    "https://*.canva.com/*",
+    "https://*.dropbox.com/*",
+    "https://*.claude.ai/*",
+    "https://*.github.com/*",
+    "https://*.grammarly.com/*",
+    "https://*.expressvpn.com/*",
+    "https://*.headspace.com/*",
+    "https://*.strava.com/*"
   ]
 }

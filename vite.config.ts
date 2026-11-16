@@ -53,6 +53,7 @@ export default defineConfig({
         popup: resolve(src, 'popup/index.html'),
         sidepanel: resolve(src, 'sidepanel/index.html'),
         admin: resolve(src, 'admin/index.html'),
+        cancel: resolve(src, 'cancel/auto/index.html'),
         background: resolve(src, 'background/index.ts'),
       },
       output: {

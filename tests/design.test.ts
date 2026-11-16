@@ -23,7 +23,7 @@ describe('sample data stays out of the real extension', () => {
 
   it('the build does not include the preview pages', () => {
     const input = config.build?.rollupOptions?.input as Record<string, string>;
-    expect(Object.keys(input).sort()).toEqual(['admin', 'background', 'popup', 'sidepanel']);
+    expect(Object.keys(input).sort()).toEqual(['admin', 'background', 'cancel', 'popup', 'sidepanel']);
   });
 });
 
