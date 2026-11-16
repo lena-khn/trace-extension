@@ -34,3 +34,21 @@ describe('manifest', () => {
     expect(logo.match(/<path /g)).toHaveLength(7);
   });
 });
+
+describe('Trace Web App messaging', () => {
+  it('lets only the Web App’s own https origin (or a local dev server) message the extension', async () => {
+    const { externallyConnectable, webAppOrigin, asWebAppMessage } = await import('../src/lib/webApp');
+    expect(externallyConnectable('https://app.example.com/some/path')).toEqual({ matches: ['https://app.example.com/*'] });
+    expect(externallyConnectable('http://localhost:8082')).toEqual({ matches: ['http://localhost:8082/*'] });
+    expect(externallyConnectable('http://app.example.com')).toBeNull();
+    expect(externallyConnectable('')).toBeNull();
+    expect(webAppOrigin('not a url')).toBeNull();
+    expect(asWebAppMessage({ type: 'trace:handoff' })).toEqual({ type: 'trace:handoff' });
+    expect(asWebAppMessage({ type: 'trace:check-notifications' })).toBeNull();
+    expect(asWebAppMessage(null)).toBeNull();
+  });
+
+  it('the source manifest has no externally_connectable; the build adds the configured one', () => {
+    expect(manifest).not.toHaveProperty('externally_connectable');
+  });
+});

@@ -3,6 +3,8 @@ import { trackLater } from '../api/analytics';
 import { installId } from '../api/analytics';
 import { browserTimezone, chromePermission, extensionVersion, markClicked, markShown, pendingFor, registerInstall } from '../api/notifications';
 import { supabase } from '../api/supabase';
+import { traceAppUrl } from '../lib/config';
+import { asWebAppMessage, webAppOrigin } from '../lib/webApp';
 import { ensurePushSubscription } from '../api/push';
 import {
   NOTIFICATION_PREFIX,
@@ -142,3 +144,31 @@ chrome.notifications.onClicked.addListener((notificationId) => {
     if (!opened) await chrome.tabs.create({ url: chrome.runtime.getURL(`sidepanel/index.html${routeToHash(route)}`), active: true });
   })();
 });
+
+// The Trace Web App asks (its sign-in page and dashboard): who is signed in here, and, when the user
+// clicks "Continue as …", a one-time sign-in code for the same Trace account. Chrome delivers these
+// only from the origin in the manifest's externally_connectable (built from VITE_TRACE_APP_URL); the
+// sender is checked again here. The code comes from the backend (web-handoff), is single use and
+// short lived, travels only in this reply, and is never stored or logged. No session is shared.
+const WEB_APP_ORIGIN = webAppOrigin(traceAppUrl);
+
+chrome.runtime.onMessageExternal.addListener((raw: unknown, sender, reply) => {
+  const message = asWebAppMessage(raw);
+  if (!message || !WEB_APP_ORIGIN || sender.origin !== WEB_APP_ORIGIN) return;
+  void answerWebApp(message.type).then(reply, () => reply({ error: 'failed' }));
+  return true;
+});
+
+async function answerWebApp(type: 'trace:who' | 'trace:handoff') {
+  if (!supabase) return { signedIn: false };
+  const { data } = await supabase.auth.getSession();
+  const session = data.session;
+  if (!session) return { signedIn: false };
+  if (type === 'trace:who') return { signedIn: true, email: session.user.email ?? null };
+  const { data: body, error } = await supabase.functions.invoke<{ tokenHash?: string }>('web-handoff', { body: {} });
+  if (error || !body?.tokenHash) {
+    console.warn('[web-app] sign-in code not issued', error?.name ?? 'empty');
+    return { error: 'failed' };
+  }
+  return { tokenHash: body.tokenHash };
+}

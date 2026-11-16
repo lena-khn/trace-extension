@@ -29,6 +29,10 @@ if (manifest.manifest_version !== 3) problems.push('manifest_version is not 3');
 for (const field of ['name', 'version', 'description', 'icons']) if (!manifest[field]) problems.push(`manifest has no ${field}`);
 if ((manifest.description ?? '').length > 132) problems.push('description is over 132 characters');
 if (!manifest.icons?.['128'] || !existsSync(join(out, manifest.icons['128']))) problems.push('no 128 px icon file');
+// The store build must point at the production Web App (VITE_TRACE_APP_URL), never a local server.
+const connect = manifest.externally_connectable?.matches ?? [];
+if (connect.length === 0) problems.push('no Web App address (set VITE_TRACE_APP_URL to the production https address)');
+if (connect.some((m) => !m.startsWith('https://'))) problems.push(`Web App address is not https: ${connect.join(', ')}`);
 const files = [];
 const walk = (dir) => {
   for (const name of readdirSync(dir)) {

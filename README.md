@@ -17,6 +17,10 @@ login works everywhere.
   **Paid** features on the server. Gmail-connection alerts reach everyone. Settings are under
   **Notifications**.
 - **Open Full Dashboard** (side panel bar and popup) opens `https://tracemoney.app/#/overview`.
+- **Continue as** on the Web App's sign-in page: the build writes `externally_connectable` for the
+  Web App's address (`VITE_TRACE_APP_URL`, else `https://tracemoney.app`) into `dist/manifest.json`.
+  Only that site can ask which Trace account is signed in here, and request a single-use sign-in
+  code from the backend's `web-handoff` function. No session or token is copied.
 - Cancel opens the provider's verified cancellation page in a normal tab. Review records
   "I've cancelled it".
 - Owner-only analytics page (`admin/index.html`), shown only to accounts in `analytics_admins`.
@@ -51,7 +55,7 @@ Load it: `chrome://extensions` → Developer mode → **Load unpacked** → pick
 | `VITE_SUPABASE_URL` | Supabase Project URL | No |
 | `VITE_SUPABASE_ANON_KEY` | Supabase publishable / anon key | No |
 | `VITE_WEB_PUSH_PUBLIC_KEY` | VAPID **public** key (same as the backend's `WEB_PUSH_PUBLIC_KEY`) | No |
-| `VITE_TRACE_APP_URL` | Optional. Overrides the dashboard address (e.g. `http://localhost:8082`). Unset = `https://tracemoney.app` | No |
+| `VITE_TRACE_APP_URL` | Optional. Overrides the dashboard address and the site allowed to message the extension (e.g. `http://localhost:8082`). Unset = `https://tracemoney.app` | No |
 
 Everything here is built into the extension that users download. Never put the `service_role` key,
 the Web Push private key, a Google client secret or tokens here.

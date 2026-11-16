@@ -184,8 +184,8 @@ export function useTrace(): { view: ViewState; activity: Activity; actions: Acti
       };
       setData(fresh);
       setFailed(false);
-      // Kept for the next open. The view is always the one inbox chosen for this extension.
-      if (uid) void writeCache(uid, fresh);
+      // Kept for the next open (every inbox only: a filtered view is never the copy shown at start).
+      if (uid && !inbox) void writeCache(uid, fresh);
     } catch (caught) {
       if (id !== loadId.current) return;
       console.error('[trace] load failed', caught instanceof Error ? caught.message : 'unknown');
