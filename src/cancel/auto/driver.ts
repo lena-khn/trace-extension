@@ -24,7 +24,10 @@ export type Run = {
 export async function startRun(
   script: CancelScript,
   hooks: {
-    resumeAt(): string | undefined;
+    /** The step to start at on this page load, or null: don't start the engine (flow.resumeOnLoad). */
+    resumeAt(): string | null;
+    /** A page loaded on an allowed origin while resumeAt() was null (e.g. after Confirm). */
+    onLoadedWithoutRun(): void;
     onEngine(message: EngineMessage): void;
     onLeft(): void;
     onClosed(): void;
@@ -46,9 +49,20 @@ export async function startRun(
       hooks.onLeft();
       return;
     }
+    // Never restart the script on a page the run already passed (after Confirm, or all steps done).
+    if (hooks.resumeAt() === null) {
+      hooks.onLoadedWithoutRun();
+      return;
+    }
     try {
       await chrome.scripting.executeScript({ target: { tabId }, files: [ENGINE_FILE] });
-      send({ t: 'run', script, resume: hooks.resumeAt() });
+      // Read again: the user may have confirmed while the engine was being injected.
+      const resume = hooks.resumeAt();
+      if (resume === null) {
+        hooks.onLoadedWithoutRun();
+        return;
+      }
+      send({ t: 'run', script, resume });
     } catch {
       // The page navigated while injecting; the next load injects again.
     }

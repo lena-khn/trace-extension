@@ -13,7 +13,18 @@ import {
   type AutoPlan,
 } from './api';
 import { requestSiteAccess, showSelf, startRun, type Run } from './driver';
-import { initialRun, onEngine, resumeStep, tabClosed, tabLeft, userConfirms, userKeeps, type Effect, type RunState } from './flow';
+import {
+  initialRun,
+  onEngine,
+  pageLoadedAfterConfirm,
+  resumeOnLoad,
+  tabClosed,
+  tabLeft,
+  userConfirms,
+  userKeeps,
+  type Effect,
+  type RunState,
+} from './flow';
 import { verifyScripts } from './verify';
 
 // The automatic-cancel window (spec §7A/§8 v2, Chrome). Opened by the Trace Web App's
@@ -119,7 +130,8 @@ export function AutoCancel({ subscriptionId }: { subscriptionId: string | null }
       setRun(stateRef.current);
       setSetup({ ...setup, kind: 'run', attemptId });
       runRef.current = await startRun(setup.script, {
-        resumeAt: () => resumeStep(setup.script, stateRef.current.done),
+        resumeAt: () => resumeOnLoad(setup.script, stateRef.current),
+        onLoadedWithoutRun: () => apply(pageLoadedAfterConfirm(stateRef.current)),
         onEngine: (m) => apply(onEngine(stateRef.current, m)),
         onLeft: () => {
           stateRef.current = tabLeft(stateRef.current);

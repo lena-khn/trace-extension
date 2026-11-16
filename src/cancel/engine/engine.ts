@@ -228,8 +228,11 @@ export class Engine {
     this.waitingFor = null;
     this.skipped = new Set();
     this.startedAt = Date.now();
+    // A resume id that isn't a step of this script is refused: restarting at step 1 could press a
+    // button again on a page the run already passed (e.g. after the final click navigated).
     const index = resume ? this.script.steps.findIndex((step) => step.id === resume) : 0;
-    this.stepIndex = Math.max(0, index);
+    if (index < 0) return this.fail('script', 'invalid_script');
+    this.stepIndex = index;
     if (!this.script.allowed_origins.includes(this.win.location.origin)) {
       return this.fail(this.script.steps[this.stepIndex]?.id ?? 'start', 'origin');
     }
@@ -346,6 +349,16 @@ export class Engine {
     const pending = this.pendingFinal;
     if (!pending || pending.step.id !== stepId || this.stopped) return;
     this.pendingFinal = null;
+    // Fee or termination text that appeared after the Confirm screen was shown: the user hasn't seen
+    // it, so nothing is pressed. (Text shown before final_ready was already in the Confirm screen.)
+    const lateFee = this.feeReported
+      ? null
+      : textPresent(this.win, this.script?.stop_if_text_present);
+    if (lateFee) {
+      this.feeReported = true;
+      this.post({ t: 'fee_shown', text: snippetAround(this.win, lateFee) });
+      return this.fail(stepId, 'fee_screen');
+    }
     const hit = resolve(this.win, pending.step.find!);
     if (!hit.ok) return this.fail(stepId, hit.code);
     if (hit.name !== pending.name) return this.fail(stepId, 'name_changed');

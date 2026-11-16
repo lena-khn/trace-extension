@@ -55,6 +55,27 @@ export function resumeStep(script: Pick<CancelScript, 'steps'>, done: readonly s
 
 const ENDED = new Set<Phase['kind']>(['submitted', 'failed', 'kept']);
 
+/**
+ * Where the engine starts when the merchant's tab finishes loading a page, or null: don't start it.
+ * Null once the user has confirmed, once every step is done, and once the run has ended. Restarting
+ * would run the script from step 1 on a page the run already passed, and could press a button the
+ * user never confirmed (e.g. when the final click opened a new page).
+ */
+export function resumeOnLoad(script: Pick<CancelScript, 'steps'>, state: RunState): string | null {
+  if (state.confirmed || ENDED.has(state.phase.kind) || state.phase.kind === 'unknown') return null;
+  return resumeStep(script, state.done) ?? null;
+}
+
+/**
+ * A page loaded after Confirm (the final click opened a new page): the engine that pressed the button
+ * is gone, so Trace can't see the merchant's answer here. The user checks the tab; only the merchant's
+ * email confirms the cancellation.
+ */
+export function pageLoadedAfterConfirm(state: RunState): { state: RunState; effects: Effect[] } {
+  if (!state.confirmed || state.phase.kind !== 'confirming') return { state, effects: [] };
+  return { state: { ...state, phase: { kind: 'unknown' } }, effects: [{ kind: 'focus', target: 'window' }] };
+}
+
 export function onEngine(state: RunState, message: EngineMessage): { state: RunState; effects: Effect[] } {
   // After the run has ended, late messages change nothing.
   if (ENDED.has(state.phase.kind)) return { state, effects: [] };
@@ -148,7 +169,10 @@ export function userKeeps(state: RunState): { state: RunState; effects: Effect[]
 
 /** The tab went to a page outside the script's own origins (or came back). */
 export function tabLeft(state: RunState): RunState {
-  return ENDED.has(state.phase.kind) || state.phase.kind === 'confirm' ? state : { ...state, phase: { kind: 'away' } };
+  if (ENDED.has(state.phase.kind) || state.phase.kind === 'confirm' || state.phase.kind === 'unknown') return state;
+  // After Confirm the run never picks up again; the user checks the result in the tab.
+  if (state.confirmed) return { ...state, phase: { kind: 'unknown' } };
+  return { ...state, phase: { kind: 'away' } };
 }
 
 export function tabClosed(state: RunState): { state: RunState; effects: Effect[] } {
