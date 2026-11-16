@@ -741,7 +741,7 @@ function syncText(sync: SyncStatus): { title: string; detail: string } {
  * account detail is put in the address.
  */
 export function openDashboard(appUrl: string) {
-  const url = `${appUrl.replace(/\/+$/, '')}/#/overview`;
+  const url = `${appUrl.replace(/\/+$/, '')}/overview`;
   if (typeof chrome !== 'undefined' && chrome.tabs?.create) void chrome.tabs.create({ url, active: true });
   else window.open(url, '_blank', 'noopener');
 }

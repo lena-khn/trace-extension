@@ -107,7 +107,7 @@ export function ProLock({
 
   function upgrade() {
     trackLater('pro_upgrade_clicked', { feature, kind: 'lock' });
-    const url = `${traceAppUrl.replace(/\/+$/, '')}/#/plans`;
+    const url = `${traceAppUrl.replace(/\/+$/, '')}/plans`;
     if (typeof chrome !== 'undefined' && chrome.tabs?.create) void chrome.tabs.create({ url, active: true });
     else window.open(url, '_blank', 'noopener');
     closeRef.current();

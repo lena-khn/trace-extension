@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Dev-only: Chrome Web Store screenshots (1280 × 800). ?shot=list|cancel|signin. Frames with
+         made-up accounts carry the SAMPLE DATA label, which must stay visible in the store. -->
+    <title>Trace store screenshot</title>
+    <style>
+      @import '../styles/app.css';
+      html,
+      body {
+        margin: 0;
+        width: 1280px;
+        height: 800px;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      }
+      .stage {
+        position: relative;
+        width: 1280px;
+        height: 800px;
+        display: flex;
+        align-items: center;
+        gap: 72px;
+        padding: 0 96px;
+        box-sizing: border-box;
+        background: radial-gradient(900px 600px at 85% 10%, rgba(229, 56, 59, 0.28), transparent 60%),
+          radial-gradient(700px 500px at 0% 100%, rgba(229, 56, 59, 0.14), transparent 60%), var(--bg);
+      }
+      .copy {
+        flex: 1;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-family: 'Mogra', system-ui;
+        font-size: 30px;
+        margin-bottom: 40px;
+      }
+      .brand img {
+        width: 40px;
+        height: 40px;
+      }
+      h1 {
+        font-size: 52px;
+        line-height: 1.08;
+        letter-spacing: -0.02em;
+        margin: 0 0 20px;
+        font-weight: 700;
+      }
+      h1 em {
+        font-style: normal;
+        color: var(--red);
+      }
+      p {
+        font-size: 20px;
+        line-height: 1.5;
+        color: var(--text-2);
+        margin: 0;
+        max-width: 520px;
+      }
+      .frames {
+        display: flex;
+        gap: 20px;
+        align-items: flex-start;
+      }
+      iframe {
+        border: 1px solid var(--glass-border);
+        border-radius: 18px;
+        background: var(--bg);
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+      }
+      .sample {
+        position: absolute;
+        right: 24px;
+        bottom: 18px;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        color: var(--text-2);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="copy">
+        <div class="brand"><img src="/icons/logo.svg" alt="" />Trace</div>
+        <h1 id="title"></h1>
+        <p id="text"></p>
+      </div>
+      <div class="frames" id="frames"></div>
+      <div class="sample" id="sample">SAMPLE DATA · made-up account</div>
+    </div>
+    <script>
+      const shots = {
+        list: {
+          title: 'Every subscription in your Gmail, <em>in one place.</em>',
+          text: 'Trace reads your billing emails and shows what each subscription costs, what renews next and which free trials are about to charge.',
+          frames: [['sidepanel', 'state=ready', 380, 720]],
+          sample: true,
+        },
+        cancel: {
+          title: 'Cancel the ones <em>you don’t use.</em>',
+          text: 'Trace opens the merchant’s official cancellation page and watches your inbox for their confirmation.',
+          frames: [['sidepanel', 'detail=review', 380, 720]],
+          sample: true,
+        },
+        signin: {
+          title: 'Read-only Gmail access. <em>Nothing else.</em>',
+          text: 'Trace can’t send, delete or change your email. Sign in with Google and see your subscriptions in a minute.',
+          frames: [['sidepanel', 'state=signed-out', 380, 720]],
+          sample: false,
+        },
+      };
+      const s = shots[new URLSearchParams(location.search).get('shot') ?? 'list'];
+      document.getElementById('title').innerHTML = s.title;
+      document.getElementById('text').textContent = s.text;
+      document.getElementById('sample').hidden = !s.sample;
+      document.getElementById('frames').innerHTML = s.frames
+        .map(([surface, q, w, h]) => `<iframe src="./frame.html?surface=${surface}&${q}" width="${w}" height="${h}"></iframe>`)
+        .join('');
+    </script>
+  </body>
+</html>
