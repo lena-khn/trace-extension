@@ -1,6 +1,6 @@
-# Chrome Web Store listing: Trace 0.4.0
+# Chrome Web Store listing: Trace 0.5.0
 
-Package: `release/trace-extension-0.4.0.zip` (`npm run store` with `VITE_TRACE_APP_URL=https://tracemoney.app`).
+Package: `release/trace-extension-0.5.0.zip` (`npm run store` with `VITE_TRACE_APP_URL=https://tracemoney.app`).
 The package checks have passed: Manifest V3, no `key`, no source maps, no preview pages, Web App address https only.
 
 ## Store listing tab
@@ -23,9 +23,10 @@ The package checks have passed: Manifest V3, no `key`, no source maps, no previe
   > The extension shows one Gmail inbox. The Web App's Paid plan supports more.
 
 - **Icon:** `public/icons/icon128.png` (128×128).
-- **Screenshots (1280×800 or 640×400, at least one):** NOT MADE YET. Use real screens from a Trace test
-  account whose inbox you are happy to show, or the design preview (`npm run design`). The preview is labelled
-  SAMPLE DATA, and the label must stay visible. Never show a real person's inbox.
+- **Screenshots (1280×800):** `release/screenshots/trace-list.jpg`, `trace-cancel.jpg`, `trace-signin.jpg`
+  (JPEG, no transparency). Made from `src/preview/store.html?shot=list|cancel|signin` on the design server
+  with headless Chrome (`--window-size=1280,800 --force-prefers-reduced-motion`). Made-up accounts carry
+  the SAMPLE DATA label, which stays visible.
 - **Small promo tile (440×280):** optional.
 
 ## Privacy practices tab
@@ -53,8 +54,9 @@ the one Gmail inbox they connect to their Trace account, and links to the Trace 
 
 Then tick all three certifications: no selling of data, use only for the single purpose, and no use for creditworthiness or lending.
 
-**Privacy policy URL:** `https://tracemoney.app/privacy`. **BLOCKER:** that address shows the sign-in page today. A real
-privacy policy page must be live there before you submit.
+**Privacy policy URL:** `https://tracemoney.app/privacy` (live since 2026-11-17).
+
+**Homepage URL:** `https://tracemoney.app` · **Support URL:** `mailto:support@tracemoney.app` or `https://tracemoney.app/terms#contact`
 
 ## After the first upload (the item gets a new ID)
 
