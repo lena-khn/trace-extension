@@ -1,4 +1,6 @@
 /// <reference types="chrome" />
+import { googleClientId } from '../lib/config';
+import { continueWithGoogle } from './oneStep';
 import { supabase } from './supabase';
 
 export type ActionResult = { status: 'done' } | { status: 'cancelled' } | { status: 'error'; message: string };
@@ -28,6 +30,8 @@ export function isUserCancel(error: unknown): boolean {
 /** Signs in to Trace with Google, the same account system as the app. */
 export async function signInWithGoogle(): Promise<ActionResult> {
   if (!supabase) return { status: 'error', message: 'Trace is not set up in this build.' };
+  // One Google window: sign in and connect the Gmail account signed in with.
+  if (googleClientId) return continueWithGoogle(googleClientId);
 
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',

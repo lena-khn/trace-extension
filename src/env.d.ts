@@ -8,6 +8,8 @@ interface ImportMetaEnv {
   readonly VITE_TRACE_EXTENSION_ID?: string;
   /** Trace's Web Push public key (VAPID), the same as the notify function's WEB_PUSH_PUBLIC_KEY. */
   readonly VITE_WEB_PUSH_PUBLIC_KEY?: string;
+  /** Trace's Gmail Connector OAuth client ID, for one-window "Continue with Google". Public. */
+  readonly VITE_GOOGLE_CLIENT_ID?: string;
 }
 
 interface ImportMeta {

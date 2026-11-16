@@ -14,4 +14,11 @@ export const traceAppUrl = (import.meta.env.VITE_TRACE_APP_URL ?? '').trim() || 
 /** Web Push public key (VAPID). Empty: no push; reminders come from the 15-minute check only. */
 export const webPushPublicKey = (import.meta.env.VITE_WEB_PUSH_PUBLIC_KEY ?? '').trim();
 
+/**
+ * Trace's Gmail Connector OAuth client ID (public). Set: "Continue with Google" is one Google window
+ * that also connects that Gmail (api/oneStep.ts). Empty: the two-step sign-in. Needs
+ * https://<extension id>.chromiumapp.org/google in that client's Authorized redirect URIs.
+ */
+export const googleClientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '').trim() || null;
+
 export const isConfigured = supabaseUrl !== '' && supabaseAnonKey !== '';

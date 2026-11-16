@@ -56,6 +56,7 @@ Load it: `chrome://extensions` → Developer mode → **Load unpacked** → pick
 | `VITE_SUPABASE_ANON_KEY` | Supabase publishable / anon key | No |
 | `VITE_WEB_PUSH_PUBLIC_KEY` | VAPID **public** key (same as the backend's `WEB_PUSH_PUBLIC_KEY`) | No |
 | `VITE_TRACE_APP_URL` | Optional. Overrides the dashboard address and the site allowed to message the extension (e.g. `http://localhost:8082`). Unset = `https://tracemoney.app` | No |
+| `VITE_GOOGLE_CLIENT_ID` | Trace's Gmail Connector OAuth client ID: **Continue with Google** in one window signs in and connects that Gmail (needs `https://<extension id>.chromiumapp.org/google` in the client's Authorized redirect URIs). Empty = two-step sign-in | No |
 
 Everything here is built into the extension that users download. Never put the `service_role` key,
 the Web Push private key, a Google client secret or tokens here.
