@@ -8,6 +8,9 @@ import type { MerchantScript } from './contract';
  * Empty on purpose: no script has been tested against a merchant yet (that needs a paid test
  * account per merchant). Until then every merchant shows Review. Even a listed script shows
  * Cancel only when the backend registry says its version is healthy (see decide.ts).
+ *
+ * The first script also needs "scripting" and "optional_host_permissions" back in
+ * public/manifest.json: both were removed for the Chrome Web Store while this list is empty.
  */
 export const MERCHANT_SCRIPTS: Record<string, MerchantScript> = {};
 
