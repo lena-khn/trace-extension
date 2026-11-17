@@ -1,4 +1,6 @@
 /// <reference types="chrome" />
+import type { TraceUser } from '../types';
+import { supabaseUrl } from '../lib/config';
 import type { Loaded } from './view';
 
 // The last dashboard this Chrome loaded for the signed-in user, kept in chrome.storage.local (where
@@ -60,6 +62,37 @@ export async function clearCache(): Promise<void> {
     if (keys.length) await s.remove(keys);
   } catch {
     // Nothing to clear.
+  }
+}
+
+/**
+ * Who this Chrome was signed in as, read straight from the saved session (supabase-js's
+ * sb-<project>-auth-token) without waiting for supabase-js, which may first renew an expired token
+ * over the network. Only used to show that account's saved copy at once; the real session check
+ * still decides signed in or out.
+ */
+export async function savedSessionUser(): Promise<{ id: string; user: TraceUser } | null> {
+  const s = store();
+  if (!s) return null;
+  try {
+    const key = `sb-${new URL(supabaseUrl).hostname.split('.')[0]}-auth-token`;
+    const raw = (await s.get(key))[key];
+    if (typeof raw !== 'string') return null;
+    const saved = JSON.parse(raw) as {
+      refresh_token?: unknown;
+      user?: { id?: unknown; email?: unknown; user_metadata?: { full_name?: unknown; name?: unknown } };
+    };
+    const u = saved?.user;
+    if (typeof saved?.refresh_token !== 'string' || typeof u?.id !== 'string') return null;
+    const meta = u.user_metadata ?? {};
+    const name =
+      typeof meta.full_name === 'string' ? meta.full_name : typeof meta.name === 'string' ? meta.name : null;
+    return {
+      id: u.id,
+      user: { email: typeof u.email === 'string' ? u.email : '', name: name?.split(' ')[0] ?? null },
+    };
+  } catch {
+    return null;
   }
 }
 

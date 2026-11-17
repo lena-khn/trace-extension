@@ -29,7 +29,7 @@ import { isAdmin } from '../api/admin';
 import { supabase } from '../api/supabase';
 import { isConfigured } from '../lib/config';
 import { LOAD_TIMEOUT_MS, withTimeout } from '../lib/timeout';
-import { clearCache, readCache, writeCache } from './cache';
+import { clearCache, readCache, savedSessionUser, writeCache } from './cache';
 import { localToday } from '../lib/date';
 import type { Actions, Activity, TraceUser, ViewState } from '../types';
 import { deriveView, type Loaded } from './view';
@@ -40,6 +40,10 @@ const LIVE_DEBOUNCE_MS = 800;
 const SCANNING_REFRESH_MS = 15_000;
 /** Otherwise refresh this often while the page is open (and whenever it comes back into view). */
 const IDLE_REFRESH_MS = 5 * 60_000;
+
+/** Milliseconds since this popup or panel opened. */
+const sinceOpen = () => Math.round(typeof performance !== 'undefined' ? performance.now() : 0);
+const newRequestId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 12);
 
 function toUser(user: User): TraceUser {
   const meta = user.user_metadata as { full_name?: unknown; name?: unknown };
@@ -69,6 +73,9 @@ export function useTrace(): { view: ViewState; activity: Activity; actions: Acti
   const [selectedInbox, setSelectedInbox] = useState<string | null>(null);
   // Reading the saved session never finished (seen once right after an extension reload).
   const [sessionStuck, setSessionStuck] = useState(false);
+  // A load already running is shared by the timer, the page coming back into view and live changes.
+  const inflight = useRef<{ promise: Promise<void>; id: number } | null>(null);
+  const timing = useRef<{ session?: number; cached?: number; sent: boolean }>({ sent: false });
 
   // Trace admins get a menu item for the command center (the server checks again on every read).
   const [admin, setAdmin] = useState(false);
@@ -92,16 +99,28 @@ export function useTrace(): { view: ViewState; activity: Activity; actions: Acti
   // Session: read once, then follow sign-in, sign-out and token refreshes.
   useEffect(() => {
     if (!supabase) return;
+    let checked = false;
+    // The account this Chrome was signed in as shows at once, with its saved copy, while
+    // supabase-js checks (and maybe renews) the session over the network.
+    void savedSessionUser().then((saved) => {
+      if (checked || !saved) return;
+      setUser((u) => (u === undefined ? saved.user : u));
+      setUserId((id) => id ?? saved.id);
+    });
     withTimeout(supabase.auth.getSession(), LOAD_TIMEOUT_MS, 'session')
       .then(({ data: s }) => {
+        checked = true;
+        timing.current.session = sinceOpen();
         setUser(s.session ? toUser(s.session.user) : null);
         setUserId(s.session?.user.id ?? null);
+        if (!s.session) void clearCache();
       })
       .catch((caught: unknown) => {
         console.error(
           '[trace] session not read',
           caught instanceof Error ? caught.message : 'unknown',
         );
+        trackLater('dashboard_error', { step: 'session', error_code: 'session_timed_out' });
         setSessionStuck(true);
       });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -114,11 +133,22 @@ export function useTrace(): { view: ViewState; activity: Activity; actions: Acti
   // Stale exchange rates are refreshed on the backend at most once per open (never reads Gmail).
   const ratesRefreshed = useRef(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback((fresh = false): Promise<void> => {
+    if (!fresh && inflight.current) return inflight.current.promise;
     const id = ++loadId.current;
+    const promise = run(id);
+    inflight.current = { promise, id };
+    return promise;
+  }, []);
+
+  const run = async (id: number): Promise<void> => {
+    const rid = newRequestId();
+    const started = sinceOpen();
     setLoading(true);
     try {
-      const uid = (await supabase?.auth.getSession())?.data.session?.user.id ?? null;
+      const uid =
+        (await withTimeout(supabase?.auth.getSession() ?? Promise.resolve(null), LOAD_TIMEOUT_MS, 'session'))?.data
+          .session?.user.id ?? null;
       // One Gmail account here, whatever the plan: totals and lists are that inbox's alone when the
       // user has others (those are in the Web App).
       const [allAccounts, chosen] = await withTimeout(
@@ -190,28 +220,45 @@ export function useTrace(): { view: ViewState; activity: Activity; actions: Acti
       if (!ratesRefreshed.current && ratesAreStale(fresh.rates ?? null, localToday())) {
         ratesRefreshed.current = true;
         void refreshRates().then((updated) => {
-          if (updated) void load();
+          if (updated) void load(true);
         });
       }
       setFailed(false);
-      // Kept for the next open (every inbox only: a filtered view is never the copy shown at start).
-      if (uid && !inbox) void writeCache(uid, fresh);
+      // Kept for the next open. The extension always shows this same scope (its one inbox), so the
+      // copy is exactly what the next open shows first.
+      if (uid) void writeCache(uid, fresh);
+      const ms = sinceOpen() - started;
+      console.info(`[trace] ${rid} load ${ms}ms`);
+      if (!timing.current.sent) {
+        timing.current.sent = true;
+        trackLater('dashboard_loaded', {
+          request_id: rid,
+          ms_session: timing.current.session ?? -1,
+          ms_cached: timing.current.cached ?? -1,
+          ms_fresh: sinceOpen(),
+          ms_load: ms,
+          failed_count: 0,
+        });
+      }
     } catch (caught) {
       if (id !== loadId.current) return;
-      console.error('[trace] load failed', caught instanceof Error ? caught.message : 'unknown');
+      console.error(`[trace] ${rid} load failed after ${sinceOpen() - started}ms`, caught instanceof Error ? errorCode(caught.message) : 'unknown');
       trackLater('extension_error', {
         step: 'load',
         error_code: errorCode(caught instanceof Error ? caught.message : 'unknown'),
+        request_id: rid,
       });
       setFailed(true);
     } finally {
       if (id === loadId.current) setLoading(false);
+      if (inflight.current?.id === id) inflight.current = null;
     }
-  }, []);
+  };
 
   // A different account (or signing out) never shows the previous account's data.
   useEffect(() => {
     loadId.current++;
+    inflight.current = null;
     setSelectedInbox(null);
     setData(null);
     setFailed(false);
@@ -220,7 +267,9 @@ export function useTrace(): { view: ViewState; activity: Activity; actions: Acti
       const forUser = userId;
       const at = loadId.current;
       void readCache(forUser).then((cached) => {
-        if (cached && loadId.current === at + 1) setData((current) => current ?? cached);
+        if (!cached || loadId.current !== at + 1) return;
+        timing.current.cached ??= sinceOpen();
+        setData((current) => current ?? cached);
       });
       void load();
     }
@@ -311,7 +360,7 @@ export function useTrace(): { view: ViewState; activity: Activity; actions: Acti
             step: 'gmail_connect',
             error_code: 'gmail_connect_failed',
           });
-        if (r.status === 'done') await load();
+        if (r.status === 'done') await load(true);
         setActivity({
           busy: null,
           notice:
@@ -332,7 +381,7 @@ export function useTrace(): { view: ViewState; activity: Activity; actions: Acti
             step: 'gmail_disconnect',
             error_code: 'gmail_disconnect_failed',
           });
-        if (r.status === 'done') await load();
+        if (r.status === 'done') await load(true);
         setActivity({
           busy: null,
           notice:
@@ -370,7 +419,7 @@ export function useTrace(): { view: ViewState; activity: Activity; actions: Acti
         if (spending) setData({ ...before, spending, savings: before.savings ? savings : null });
       }
       void setDisplayCurrency(code)
-        .then(() => load())
+        .then(() => load(true))
         .catch(() => {
           if (before) setData(before);
           setActivity({
@@ -380,7 +429,7 @@ export function useTrace(): { view: ViewState; activity: Activity; actions: Acti
         });
     },
     // A stuck session read can only be retried by starting the page again.
-    retry: () => (sessionStuck ? window.location.reload() : void load()),
+    retry: () => (sessionStuck && !data ? window.location.reload() : void load(true)),
     dismissNotice: () => setActivity((a) => ({ ...a, notice: null })),
   };
 

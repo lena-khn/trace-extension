@@ -20,7 +20,10 @@ export type ExtensionEvent =
   /** The Pro lock popup (migration 20261116150000): shown, dismissed, Upgrade clicked. */
   | 'pro_prompt_shown'
   | 'pro_prompt_dismissed'
-  | 'pro_upgrade_clicked';
+  | 'pro_upgrade_clicked'
+  /** Load timings once per open, and load failures (migration 20261118150000). */
+  | 'dashboard_loaded'
+  | 'dashboard_error';
 
 export type EventMetadata = Partial<{
   reason: string;
@@ -35,6 +38,14 @@ export type EventMetadata = Partial<{
   /** A Pro feature key and the popup kind ('lock'): short codes only. */
   feature: string;
   kind: string;
+  /** Load timings in milliseconds since the page opened (-1: that step didn't happen). */
+  ms_session: number;
+  ms_cached: number;
+  ms_fresh: number;
+  ms_load: number;
+  failed_count: number;
+  /** A short random id tying a load's console lines to its event. */
+  request_id: string;
 }>;
 
 const INSTALL_KEY = 'trace.installId';
