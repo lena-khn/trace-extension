@@ -16,7 +16,8 @@ const out = join(root, 'release', 'store');
 
 execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run', 'build'], { cwd: root, stdio: 'inherit', shell: process.platform === 'win32' });
 
-rmSync(join(root, 'release'), { recursive: true, force: true });
+// Only this script's own output: release/ also keeps the store screenshots.
+rmSync(out, { recursive: true, force: true });
 cpSync(dist, out, { recursive: true });
 
 const manifestPath = join(out, 'manifest.json');
@@ -50,8 +51,13 @@ if (problems.length) {
 }
 
 const zip = join(root, 'release', `trace-extension-${manifest.version}.zip`);
+rmSync(zip, { force: true });
 if (process.platform === 'win32') {
-  execFileSync('powershell.exe', ['-NoProfile', '-Command', `Compress-Archive -Path '${out}\\*' -DestinationPath '${zip}' -Force`], { stdio: 'inherit' });
+  // Windows' own bsdtar writes a standard zip with forward-slash paths. PowerShell 5's
+  // Compress-Archive writes backslashes, which the Chrome Web Store can't read.
+  const tar = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe');
+  // Top-level names, not '.', so entries read "manifest.json" rather than "./manifest.json".
+  execFileSync(tar, ['-a', '-c', '-f', zip, '-C', out, ...readdirSync(out)], { stdio: 'inherit' });
 } else {
   execFileSync('zip', ['-qr', zip, '.'], { cwd: out, stdio: 'inherit' });
 }
