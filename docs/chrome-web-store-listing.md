@@ -1,67 +1,135 @@
-# Chrome Web Store listing: Trace 0.5.0
+# Chrome Web Store listing: Trace 0.5.1
 
-Package: `release/trace-extension-0.5.0.zip` (`npm run store` with `VITE_TRACE_APP_URL=https://tracemoney.app`).
-The package checks have passed: Manifest V3, no `key`, no source maps, no preview pages, Web App address https only.
+Store item ID: **dafgildofhjpmkocmeoiofhdldnkdmpl** (publisher contact.tracesupport@gmail.com).
+Package: `release/trace-extension-0.5.1.zip` (`npm run store`). Checks passed: Manifest V3, no `key`,
+standard zip paths, `manifest.json` at the top, no source maps or preview pages, Web App address https.
+Images: `release/store-assets/` (made by `src/preview/store.html` and `src/preview/promo.html` with
+headless Chrome; frames with made-up accounts keep the SAMPLE DATA label).
+
+How search works here (Chrome for Developers: "Creating a great listing page", "Discovery",
+"Spam policy FAQ"): ranking uses the listing's words plus ratings, usage and image quality. The name
+and the summary weigh most and the summary shows in search results. Keywords must read naturally: no
+keyword more than 5 times, at most 5 brand names, name at most 75 characters.
+
+## Package tab
+
+Upload `release/trace-extension-0.5.1.zip` (replaces 0.5.0). It sets:
+- **Name:** Trace — Subscription & Free Trial Tracker
+- **Summary:** Finds every subscription and free trial in your Gmail. See monthly cost, upcoming
+  renewals, trials ending soon and how to cancel. (129 of 132 characters)
 
 ## Store listing tab
 
-- **Name:** Trace
-- **Summary (132 characters max):** See what your subscriptions cost, what renews this week, and cancel the ones you no longer use.
-- **Category:** Productivity → Tools (or "Workflow & planning")
-- **Language:** English
-- **Description:**
+**Description** (the summary is already shown above it, so it isn't repeated):
 
-  > Trace finds the subscriptions in your Gmail and shows them in one place: what each costs, when it
-  > renews, and which free trials are about to start charging.
-  >
-  > • A monthly total built only from subscriptions confirmed by your billing emails. Uncertain matches are kept apart and never added to the total.
-  > • Upcoming renewals and trials ending soon.
-  > • Alerts before a renewal or a trial charge (Trace Paid).
-  > • Open Full Dashboard: the Trace Web App at tracemoney.app, signed in as the same account.
-  >
-  > Trace asks Google for read-only Gmail access. It reads billing emails to find subscriptions. It cannot send, delete or change your email.
-  > The extension shows one Gmail inbox. The Web App's Paid plan supports more.
+```
+Trace reads the receipts, renewal notices and trial emails in your Gmail and turns them into one clear list of what you pay for. No bank login, no typing.
 
-- **Icon:** `public/icons/icon128.png` (128×128).
-- **Screenshots (1280×800):** `release/screenshots/trace-list.jpg`, `trace-cancel.jpg`, `trace-signin.jpg`
-  (JPEG, no transparency). Made from `src/preview/store.html?shot=list|cancel|signin` on the design server
-  with headless Chrome (`--window-size=1280,800 --force-prefers-reduced-motion`). Made-up accounts carry
-  the SAMPLE DATA label, which stays visible.
-- **Small promo tile (440×280):** optional.
+WHAT TRACE DOES
+• Finds recurring payments automatically from your billing emails.
+• Shows your real monthly and yearly spend, counted only from charges your emails confirm. Uncertain matches are kept apart and never added.
+• Lists every charge coming in the next 7 days, so a renewal never takes you by surprise.
+• Tracks free trials: the day each one ends and the price it turns into.
+• Flags price increases between one charge and the next.
+• Helps you cancel: opens the provider's official cancellation page and confirms when their email arrives.
+• Shows every amount in your own currency (60+ currencies), with the billed amount kept alongside.
+• Open Full Dashboard: the Trace Web App at tracemoney.app, signed in to the same account.
 
-## Privacy practices tab
+PRIVATE BY DESIGN
+• Read-only Gmail access. Trace can't send, delete or change your email.
+• Your Google sign-in tokens stay on Trace's servers, never in your browser.
+• No bank connection, no card numbers, no ads. Your data is never sold.
 
-**Single purpose:** Shows the user's subscriptions and upcoming charges, as found in billing emails in
-the one Gmail inbox they connect to their Trace account, and links to the Trace Web App.
+FREE AND PRO
+The extension is free and tracks one Gmail inbox. Trace Pro, in the Web App, adds more inboxes, renewal and trial alerts, and your full savings history.
+
+Works with the services you already pay for, like Netflix, Spotify, Adobe, ChatGPT and Amazon Prime.
+
+Questions: support@tracemoney.app
+```
+
+- **Category:** Productivity → Tools
+- **Language:** English (United States)
+
+**Graphic assets** (all in `release/store-assets/`):
+
+| Field | File | Size |
+|---|---|---|
+| Store icon | `store-icon-128.png` | 128×128 |
+| Screenshot 1 | `screenshot-1-list.png` | 1280×800, no alpha |
+| Screenshot 2 | `screenshot-2-trials.png` | 1280×800, no alpha |
+| Screenshot 3 | `screenshot-3-popup.png` | 1280×800, no alpha |
+| Screenshot 4 | `screenshot-4-cancel.png` | 1280×800, no alpha |
+| Screenshot 5 | `screenshot-5-signin.png` | 1280×800, no alpha |
+| Small promo tile | `promo-small-440x280.png` | 440×280, no alpha |
+| Marquee promo tile | `promo-marquee-1400x560.png` | 1400×560, no alpha |
+
+Global promo video: leave empty.
+
+**Additional fields**
+- **Official URL:** tracemoney.app. It appears only once contact.tracesupport@gmail.com is an owner
+  of the tracemoney.app property in Google Search Console (the site already carries a verification
+  tag). Skip it until then.
+- **Homepage URL:** https://tracemoney.app
+- **Support URL:** https://tracemoney.app/terms
+- **Mature content:** off
+
+## Privacy tab
+
+**Single purpose:**
+```
+Trace shows the user's subscriptions, free trials and upcoming charges, as found in billing emails in the Gmail inbox they connect to their Trace account, and links to the Trace Web App for the full dashboard.
+```
 
 **Permission justifications**
 
-| Permission | Why |
+| Permission | Justification |
 |---|---|
-| `identity` | Google sign-in to the user's Trace account and the Gmail read-only connection, through `chrome.identity.launchWebAuthFlow`. |
-| `storage` | Keeps the Trace sign-in session and the last loaded totals on this device so the popup opens instantly. |
-| `sidePanel` | Trace's main view (subscription list, totals) opens in Chrome's side panel. |
-| `notifications` | Renewal and trial-ending reminders the user turned on. |
-| `alarms` | Checks for due reminders on a schedule while the browser runs. No website access. |
-| Remote code | None. All code is in the package. Data comes from Trace's own API (Supabase). |
-| Host permissions | None. |
+| `identity` | Signs the user in to their Trace account with Google and connects read-only Gmail access, through chrome.identity.launchWebAuthFlow. |
+| `storage` | Keeps the Trace sign-in session and the last loaded totals on this device so the popup and side panel open instantly. |
+| `sidePanel` | Trace's main view (subscription list, totals, trials) opens in Chrome's side panel. |
+| `notifications` | Shows renewal and trial-ending reminders the user turned on. |
+| `alarms` | Checks for due reminders on a schedule while Chrome runs. No website access. |
 
-**Data usage disclosures:** tick these:
-- Personally identifiable information: the user's email address (the account's login).
-- Authentication information: the Trace sign-in session, stored locally. Google tokens are kept on Trace's server, never in the extension.
-- Personal communications: billing emails are read on Trace's server to find subscriptions.
-- Financial and payment information: subscription prices and charge amounts taken from those emails.
+**Remote code:** No, I am not using remote code. All code is in the package. Data comes from Trace's own API.
 
-Then tick all three certifications: no selling of data, use only for the single purpose, and no use for creditworthiness or lending.
+**Data usage** (tick these):
+- Personally identifiable information: the email address of the Trace account.
+- Authentication information: the Trace sign-in session, stored on the device. Google tokens stay on Trace's servers.
+- Personal communications: billing emails are read on Trace's servers to find subscriptions.
+- Financial and payment information: subscription prices and charges taken from those emails.
 
-**Privacy policy URL:** `https://tracemoney.app/privacy` (live since 2026-11-17).
+Then tick all three certifications: data isn't sold to third parties; it isn't used or transferred
+for purposes unrelated to the single purpose; it isn't used to determine creditworthiness or for lending.
 
-**Homepage URL:** `https://tracemoney.app` · **Support URL:** `mailto:support@tracemoney.app` or `https://tracemoney.app/terms#contact`
+**Privacy policy URL:** https://tracemoney.app/privacy
 
-## After the first upload (the item gets a new ID)
+## Distribution tab
 
-The store assigns its own extension ID, which is not the development ID `bdmdbdgnidbjhfleaiaaihdbpgjhpedn`. Once you have it:
-1. Vercel → trace-web → `VITE_TRACE_EXTENSION_ID` = the store ID, then redeploy. Without this, "Continue as" stays hidden.
-2. Supabase secret `GMAIL_APP_RETURN_URLS`: add `https://<store-id>.chromiumapp.org/gmail`. This sets the whole list, so keep the existing entries. Without it, connecting Gmail from the store extension fails.
-3. Supabase → Auth → URL Configuration → Redirect URLs: add `https://<store-id>.chromiumapp.org/**` unless a wildcard entry already covers every ID. The current entry may name only the development ID.
-4. Copy the store item's public key into `public/manifest.json` `key`, so local builds keep the same ID.
+- **Payments:** Free of charge (Pro is sold in the Web App, not through the store).
+- **Visibility:** Public.
+- **Regions:** All regions.
+
+Note: until Google verifies Trace's OAuth app, Google shows an "unverified app" screen at sign-in and
+caps new Google accounts at 100 lifetime users. A public listing can reach that cap.
+
+## Test instructions tab
+
+```
+1. Install, then click the Trace icon and "Open Trace" to open the side panel.
+2. Click "Continue with Google" and sign in with any Google account that has Gmail. One Google window asks for sign-in and read-only Gmail access together. Google may show "Google hasn't verified this app" while our OAuth verification is in progress: choose Advanced, then Go to Trace.
+3. The first scan of the inbox takes a few minutes. Subscriptions appear as Trace confirms them from billing emails; an inbox without billing emails shows an empty state.
+4. "Open Full Dashboard" opens https://tracemoney.app signed in to the same account.
+No test account or password is needed. Trace has read-only Gmail access and can't send, delete or change email.
+```
+
+## Before "Submit for review": the store ID in sign-in
+
+The store ID differs from the development ID (`bdmdbdgnidbjhfleaiaaihdbpgjhpedn`). Sign-in from the
+store build needs it registered (keep every existing entry):
+1. Supabase secret `GMAIL_APP_RETURN_URLS`: add `https://dafgildofhjpmkocmeoiofhdldnkdmpl.chromiumapp.org/gmail`.
+2. Supabase → Auth → URL Configuration → Redirect URLs: add `https://dafgildofhjpmkocmeoiofhdldnkdmpl.chromiumapp.org/**`.
+3. Google Cloud → Google Auth Platform → Clients → Trace Gmail Connector → Authorized redirect URIs:
+   add `https://dafgildofhjpmkocmeoiofhdldnkdmpl.chromiumapp.org/google`.
+4. Vercel → trace-web-9ase → `VITE_TRACE_EXTENSION_ID` = `dafgildofhjpmkocmeoiofhdldnkdmpl`, then
+   redeploy ("Continue as" on the Web App's sign-in page).

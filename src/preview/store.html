@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <!-- Dev-only: Chrome Web Store screenshots (1280 × 800). ?shot=list|cancel|signin. Frames with
+    <!-- Dev-only: Chrome Web Store screenshots (1280 × 800). ?shot=list|trials|popup|cancel|signin. Frames with
          made-up accounts carry the SAMPLE DATA label, which must stay visible in the store. -->
     <title>Trace store screenshot</title>
     <style>
@@ -108,6 +108,22 @@
           frames: [['sidepanel', 'detail=review', 380, 720]],
           sample: true,
         },
+        trials: {
+          title: 'Know before a <em>free trial charges.</em>',
+          text: 'Trials found in your Gmail, with the day each one ends and the price it turns into, so nothing renews by surprise.',
+          // Scrolled to the Free trials section, so the trial cards are what the shot shows.
+          frames: [['sidepanel', 'state=with-trials', 380, 720, 'section-trials']],
+          sample: true,
+        },
+        popup: {
+          title: 'Your monthly total, <em>one click away.</em>',
+          text: 'The toolbar popup shows what you spend each month. Open the side panel for the full list, or the Trace Web App for every detail.',
+          frames: [
+            ['popup', 'state=ready', 340, 420],
+            ['sidepanel', 'state=with-savings', 380, 720],
+          ],
+          sample: true,
+        },
         signin: {
           title: 'Read-only Gmail access. <em>Nothing else.</em>',
           text: 'Trace can’t send, delete or change your email. Sign in with Google and see your subscriptions in a minute.',
@@ -120,8 +136,22 @@
       document.getElementById('text').textContent = s.text;
       document.getElementById('sample').hidden = !s.sample;
       document.getElementById('frames').innerHTML = s.frames
-        .map(([surface, q, w, h]) => `<iframe src="./frame.html?surface=${surface}&${q}" width="${w}" height="${h}"></iframe>`)
+        .map(
+          ([surface, q, w, h, anchor]) =>
+            `<iframe src="./frame.html?surface=${surface}&${q}" width="${w}" height="${h}"${anchor ? ` data-anchor="${anchor}"` : ''}></iframe>`,
+        )
         .join('');
+      // A frame with an anchor scrolls to that section once its content has rendered.
+      for (const frame of document.querySelectorAll('iframe[data-anchor]')) {
+        frame.addEventListener('load', () => {
+          const scroll = () => {
+            const target = frame.contentDocument?.getElementById(frame.dataset.anchor);
+            if (target) target.scrollIntoView({ block: 'start' });
+            else setTimeout(scroll, 100);
+          };
+          scroll();
+        });
+      }
     </script>
   </body>
 </html>

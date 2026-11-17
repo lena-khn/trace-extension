@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Dev-only: Chrome Web Store promo tiles. ?size=small (440 × 280) | marquee (1400 × 560).
+         The marquee's side panel uses made-up data and says so. Never built into the extension. -->
+    <title>Trace store promo tile</title>
+    <style>
+      @import '../styles/app.css';
+      html,
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      }
+      .tile {
+        position: relative;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        background: radial-gradient(70% 90% at 90% 0%, rgba(229, 56, 59, 0.32), transparent 60%),
+          radial-gradient(60% 80% at 0% 100%, rgba(229, 56, 59, 0.16), transparent 60%), var(--bg);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-family: 'Mogra', system-ui;
+      }
+      h1 {
+        margin: 0;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      h1 em {
+        font-style: normal;
+        color: var(--red);
+      }
+      p {
+        margin: 0;
+        color: var(--text-2);
+      }
+      /* Small tile: brand and one line, big enough to read at store size. */
+      .small {
+        width: 440px;
+        height: 280px;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 18px;
+        padding: 0 40px;
+      }
+      .small .brand {
+        font-size: 30px;
+      }
+      .small .brand img {
+        width: 42px;
+        height: 42px;
+      }
+      .small h1 {
+        font-size: 30px;
+        line-height: 1.12;
+      }
+      /* Marquee: copy left, the side panel right. */
+      .marquee {
+        width: 1400px;
+        height: 560px;
+        gap: 80px;
+        padding: 0 110px;
+      }
+      .marquee .copy {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+      }
+      .marquee .brand {
+        font-size: 34px;
+      }
+      .marquee .brand img {
+        width: 46px;
+        height: 46px;
+      }
+      .marquee h1 {
+        font-size: 56px;
+        line-height: 1.06;
+      }
+      .marquee p {
+        font-size: 21px;
+        line-height: 1.5;
+        max-width: 560px;
+      }
+      .marquee iframe {
+        align-self: flex-start;
+        margin-top: 60px;
+        border: 1px solid var(--glass-border);
+        border-radius: 18px;
+        background: var(--bg);
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+      }
+      .sample {
+        position: absolute;
+        right: 20px;
+        bottom: 14px;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        color: var(--text-2);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="tile"></div>
+    <script>
+      const size = new URLSearchParams(location.search).get('size') ?? 'small';
+      const tile = document.getElementById('tile');
+      if (size === 'marquee') {
+        tile.className = 'tile marquee';
+        tile.innerHTML = `
+          <div class="copy">
+            <div class="brand"><img src="/icons/logo.svg" alt="" />Trace</div>
+            <h1>Every subscription in your Gmail, <em>found for you.</em></h1>
+            <p>Monthly cost, upcoming renewals and free trials ending soon. Read-only Gmail access, no bank login.</p>
+          </div>
+          <iframe src="./frame.html?surface=sidepanel&state=ready" width="380" height="560"></iframe>
+          <div class="sample">SAMPLE DATA · made-up account</div>`;
+      } else {
+        tile.className = 'tile small';
+        tile.innerHTML = `
+          <div class="brand"><img src="/icons/logo.svg" alt="" />Trace</div>
+          <h1>Every subscription<br />in your Gmail, <em>found.</em></h1>
+          <p>Subscription &amp; free trial tracker</p>`;
+      }
+    </script>
+  </body>
+</html>
