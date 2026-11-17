@@ -23,10 +23,10 @@ Upload `release/trace-extension-0.5.1.zip` (replaces 0.5.0). It sets:
 **Description** (the summary is already shown above it, so it isn't repeated):
 
 ```
-Trace reads the receipts, renewal notices and trial emails in your Gmail and turns them into one clear list of what you pay for. No bank login, no typing.
+Trace reads the receipts, renewal notices and trial emails in your Gmail and turns them into one clear list of every subscription you pay for. No bank login, no typing.
 
 WHAT TRACE DOES
-• Finds recurring payments automatically from your billing emails.
+• Finds subscriptions and recurring payments automatically from your billing emails.
 • Shows your real monthly and yearly spend, counted only from charges your emails confirm. Uncertain matches are kept apart and never added.
 • Lists every charge coming in the next 7 days, so a renewal never takes you by surprise.
 • Tracks free trials: the day each one ends and the price it turns into.
@@ -41,7 +41,7 @@ PRIVATE BY DESIGN
 • No bank connection, no card numbers, no ads. Your data is never sold.
 
 FREE AND PRO
-The extension is free and tracks one Gmail inbox. Trace Pro, in the Web App, adds more inboxes, renewal and trial alerts, and your full savings history.
+The subscription tracker extension is free and tracks one Gmail inbox. Trace Pro, in the Web App, adds more inboxes, renewal and trial alerts, and your full savings history.
 
 Works with the services you already pay for, like Netflix, Spotify, Adobe, ChatGPT and Amazon Prime.
 
