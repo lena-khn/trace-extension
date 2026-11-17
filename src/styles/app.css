@@ -1514,3 +1514,66 @@ h3 {
   margin-left: var(--gap-s);
   vertical-align: middle;
 }
+
+/* ---------- Display currency picker (searchable) ---------- */
+
+.currency-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-s);
+}
+
+.currency-picker > .chip {
+  align-self: flex-start;
+}
+
+.currency-picker__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-s);
+  padding: var(--gap-s);
+  border-radius: var(--radius-bar);
+}
+
+.currency-picker__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.currency-picker__item {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 3.5em 1fr auto;
+  gap: var(--gap-s);
+  align-items: center;
+  padding: var(--gap-s);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.currency-picker__item:hover:not(:disabled),
+.currency-picker__item--on {
+  background: var(--glass);
+}
+
+.currency-picker__item:disabled {
+  opacity: var(--busy-opacity);
+  cursor: default;
+}
+
+.currency-picker__code {
+  font-weight: 700;
+}
+
+.currency-picker__symbol,
+.currency-picker__name {
+  color: var(--text-2);
+}

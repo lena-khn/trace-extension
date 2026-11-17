@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { formatShortDate, localToday } from '../lib/date';
 import { convert, formatMoney, intervalLong, intervalShort, type Rates } from '../lib/money';
+import { showMoney } from '../lib/currency';
 import type {
   Activity,
   Detection,
@@ -372,13 +373,8 @@ export function amountLines(
   rates: Rates | null,
 ): { main: string; original: string | null } {
   if (!sub.price) return { main: 'No amount', original: null };
-  if (!sub.price.currency) return { main: priceText(sub), original: 'Currency not confirmed' };
-  if (!displayCurrency || sub.price.currency === displayCurrency)
-    return { main: formatMoney(sub.price), original: null };
-  const converted = convert(sub.price, displayCurrency, rates);
-  if (!converted)
-    return { main: formatMoney(sub.price), original: `No ${displayCurrency} rate yet` };
-  return { main: `≈ ${formatMoney(converted)}`, original: formatMoney(sub.price) };
+  const shown = showMoney(sub.price, displayCurrency, rates, priceText(sub));
+  return { main: shown.main, original: shown.original };
 }
 
 const AUTO_RENEWAL: Record<Subscription['autoRenewal']['status'], string> = {
@@ -512,14 +508,23 @@ export function SubscriptionRow({
   );
 }
 
-export function DetectionCard({ item, index }: { item: Detection; index: number }) {
+export function DetectionCard({
+  item,
+  index,
+  displayCurrency = null,
+  rates = null,
+}: {
+  item: Detection;
+  index: number;
+  displayCurrency?: string | null;
+  rates?: Rates | null;
+}) {
   const r = rise(index);
+  const amount = item.price ? showMoney(item.price, displayCurrency, rates).main : null;
   const price =
-    item.price && item.interval
-      ? `${formatMoney(item.price)} ${intervalLong(item.interval)}`
-      : item.price
-        ? formatMoney(item.price)
-        : 'Amount not found';
+    amount && item.interval
+      ? `${amount} ${intervalLong(item.interval)}`
+      : (amount ?? 'Amount not found');
   return (
     <div className={cx('detection glass', r.className)} style={r.style}>
       <div className="detection__row">

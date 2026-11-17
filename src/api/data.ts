@@ -525,17 +525,16 @@ export async function fetchPriceIncreases(): Promise<PriceIncrease[]> {
 }
 
 /**
- * First setup: makes the display currency the browser region's currency (PKR in Pakistan, GBP in the
- * UK…), the same server rule as the app (apply_region_currency): only while the user has never chosen
- * one, so a choice is never overwritten. Returns the currency now saved.
+ * Asks the backend to refresh exchange_rates (the exchange-rates function, the one the phone app and
+ * the Web App call). It fetches at most once every few hours however many people ask, and sends no user
+ * data to the rate source. True when it saved newer rates. Never reads Gmail.
  */
-export async function applyLocalCurrency(code: string | null): Promise<string | null> {
-  if (!supabase || !code) return null;
-  const { data, error } = await supabase.rpc('apply_region_currency', { p_currency: code });
+export async function refreshRates(): Promise<boolean> {
+  if (!supabase) return false;
+  const { data, error } = await supabase.functions.invoke('exchange-rates', { method: 'POST' });
   if (error) {
-    if (error.code !== MISSING_FUNCTION)
-      console.warn('[trace] local currency not applied', error.code);
-    return null;
+    console.warn('[trace] rates not refreshed');
+    return false;
   }
-  return typeof data === 'string' ? data : null;
+  return (data as { status?: string } | null)?.status === 'updated';
 }

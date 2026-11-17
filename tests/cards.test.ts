@@ -49,7 +49,7 @@ describe('a card’s amount', () => {
       main: 'Rs 479',
       original: 'Currency not confirmed',
     });
-    expect(amountLines(sub({ price: { amount: 15, currency: 'GBP' } }), 'PKR', rates).original).toBe('No PKR rate yet');
+    expect(amountLines(sub({ price: { amount: 15, currency: 'GBP' } }), 'PKR', rates).original).toBe('Conversion to PKR unavailable');
     expect(amountLines(sub({ price: null }), 'PKR', rates)).toEqual({ main: 'No amount', original: null });
   });
 });

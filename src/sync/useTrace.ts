@@ -2,7 +2,6 @@ import type { User } from '@supabase/supabase-js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { signInWithGoogle, signOut } from '../api/auth';
 import {
-  applyLocalCurrency,
   convertSavings,
   convertSummary,
   fetchPriceIncreases,
@@ -18,6 +17,8 @@ import {
   fetchSubscriptionSources,
   fetchSubscriptions,
   withSources,
+  ratesAreStale,
+  refreshRates,
 } from '../api/data';
 import { fetchAwaitingProof, fetchCardRoutes } from '../api/cancellation';
 import { fetchActiveTrials } from '../api/trials';
@@ -27,9 +28,9 @@ import { errorCode, trackLater } from '../api/analytics';
 import { isAdmin } from '../api/admin';
 import { supabase } from '../api/supabase';
 import { isConfigured } from '../lib/config';
-import { localCurrency } from '../lib/localCurrency';
 import { LOAD_TIMEOUT_MS, withTimeout } from '../lib/timeout';
-import { clearCache, markRegionApplied, readCache, regionApplied as regionAlreadyApplied, writeCache } from './cache';
+import { clearCache, readCache, writeCache } from './cache';
+import { localToday } from '../lib/date';
 import type { Actions, Activity, TraceUser, ViewState } from '../types';
 import { deriveView, type Loaded } from './view';
 
@@ -110,22 +111,14 @@ export function useTrace(): { view: ViewState; activity: Activity; actions: Acti
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  // Once per sign-in: the region's currency becomes the display currency if none was ever chosen.
-  const regionApplied = useRef<string | null>(null);
+  // Stale exchange rates are refreshed on the backend at most once per open (never reads Gmail).
+  const ratesRefreshed = useRef(false);
 
   const load = useCallback(async () => {
     const id = ++loadId.current;
     setLoading(true);
     try {
       const uid = (await supabase?.auth.getSession())?.data.session?.user.id ?? null;
-      // Asked once per account from this Chrome (remembered across opens), not on every open.
-      if (uid && regionApplied.current !== uid) {
-        regionApplied.current = uid;
-        if (!(await regionAlreadyApplied(uid))) {
-          const applied = await applyLocalCurrency(localCurrency()).then(() => true, () => false);
-          if (applied) void markRegionApplied(uid);
-        }
-      }
       // One Gmail account here, whatever the plan: totals and lists are that inbox's alone when the
       // user has others (those are in the Web App).
       const [allAccounts, chosen] = await withTimeout(
@@ -193,6 +186,13 @@ export function useTrace(): { view: ViewState; activity: Activity; actions: Acti
         at: new Date().toISOString(),
       };
       setData(fresh);
+      // Rates older than two days: ask the backend for fresh ones once, then reload with them.
+      if (!ratesRefreshed.current && ratesAreStale(fresh.rates ?? null, localToday())) {
+        ratesRefreshed.current = true;
+        void refreshRates().then((updated) => {
+          if (updated) void load();
+        });
+      }
       setFailed(false);
       // Kept for the next open (every inbox only: a filtered view is never the copy shown at start).
       if (uid && !inbox) void writeCache(uid, fresh);

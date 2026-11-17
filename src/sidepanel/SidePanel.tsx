@@ -36,7 +36,7 @@ import {
   type PriceIncrease,
   type Savings,
 } from '../api/data';
-import { currencyChoices } from '../lib/localCurrency';
+import { currencyOptions, searchCurrencies, showMoney } from '../lib/currency';
 import { categoryOf } from '../appLib/constants/categories';
 import type { Rates } from '../lib/money';
 import { formatShortDate, localToday } from '../lib/date';
@@ -325,6 +325,7 @@ function body({ state, activity, actions }: Props, nav: Nav, openSettings?: () =
               current={spending.monthly.currency}
               onPick={actions.setCurrency}
               busy={activity.busy != null}
+              rates={state.rates ?? null}
             />
           )}
           <div className={`hero ${r.className}`} style={r.style}>
@@ -367,15 +368,27 @@ function body({ state, activity, actions }: Props, nav: Nav, openSettings?: () =
               subtitle="Check these before they count toward your total."
             >
               {detections.map((d, i) => (
-                <DetectionCard key={d.id} item={d} index={i + 1} />
+                <DetectionCard
+                  key={d.id}
+                  item={d}
+                  index={i + 1}
+                  displayCurrency={spending?.monthly.currency ?? null}
+                  rates={state.rates ?? null}
+                />
               ))}
             </Section>
           )}
-          <RenewalTimeline subs={upcomingRenewals(verified, localToday())} />
+          <RenewalTimeline
+            subs={upcomingRenewals(verified, localToday())}
+            display={spending?.monthly.currency ?? null}
+            rates={state.rates ?? null}
+          />
           <PriceIncreases
             rows={(state.priceIncreases ?? []).filter((p) =>
               verified.some((v) => v.id === p.subscriptionId),
             )}
+            display={spending?.monthly.currency ?? null}
+            rates={state.rates ?? null}
           />
           {verified.length === 0 && (
             <Section id="section-subscriptions" title="Subscriptions" icon="check">
@@ -407,7 +420,15 @@ function body({ state, activity, actions }: Props, nav: Nav, openSettings?: () =
             {trials.length === 0 ? (
               <p className="body">No active free trials.</p>
             ) : (
-              trials.map((t, i) => <TrialRow key={t.id} trial={t} index={i + 1} />)
+              trials.map((t, i) => (
+                <TrialRow
+                  key={t.id}
+                  trial={t}
+                  index={i + 1}
+                  displayCurrency={spending?.monthly.currency ?? null}
+                  rates={state.rates ?? null}
+                />
+              ))
             )}
           </Section>
           <Inboxes
@@ -537,8 +558,16 @@ function Inboxes({
   );
 }
 
-/** Verified renewals in the next 30 days, by date: the original amount each will charge. */
-function RenewalTimeline({ subs }: { subs: Subscription[] }) {
+/** Verified renewals in the next 7 days, by date, in the display currency (billed amount underneath). */
+function RenewalTimeline({
+  subs,
+  display,
+  rates,
+}: {
+  subs: Subscription[];
+  display: string | null;
+  rates: Rates | null;
+}) {
   if (subs.length === 0) return null;
   return (
     <Section id="section-renewals" title="Next 7 days" icon="calendar">
@@ -554,9 +583,7 @@ function RenewalTimeline({ subs }: { subs: Subscription[] }) {
               </span>
             </span>
             <span className="timeline-list__amount">
-              {s.price?.currency
-                ? formatMoney({ amount: s.price.amount, currency: s.price.currency })
-                : '—'}
+              {s.price ? <ShownAmount shown={showMoney(s.price, display, rates)} /> : '—'}
             </span>
           </li>
         ))}
@@ -565,33 +592,84 @@ function RenewalTimeline({ subs }: { subs: Subscription[] }) {
   );
 }
 
-/** Local currency or US dollars, as the app's Settings → Currency; shared with the app. */
+/** A converted amount with what it was billed as (or why it isn't converted) underneath. */
+function ShownAmount({ shown }: { shown: ReturnType<typeof showMoney> }) {
+  return (
+    <>
+      {shown.main}
+      {shown.original && <span className="timeline-list__meta">{shown.original}</span>}
+    </>
+  );
+}
+
+/**
+ * The display currency, searchable (code, name or symbol): the same list as the Web App, saved on the
+ * Trace profile so the Web App and the phone app show the same currency. Changing it never reads
+ * Gmail again. Currencies without an exchange rate right now can't be chosen.
+ */
 function CurrencySwitch({
   current,
   onPick,
   busy,
+  rates,
 }: {
   current: string | null;
   onPick: (code: string) => void;
   busy: boolean;
+  rates: Rates | null;
 }) {
-  const choices = currencyChoices(current);
-  if (choices.length < 2) return null;
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const options = currencyOptions(rates);
+  const found = searchCurrencies(options, query);
+  const now = options.find((o) => o.code === current);
   return (
-    <div className="chips rise" role="group" aria-label="Show amounts in">
-      {choices.map((c) => (
-        <button
-          key={c.code}
-          type="button"
-          className={`chip ${c.code === current ? 'chip--on' : ''}`}
-          aria-pressed={c.code === current}
-          title={c.name}
-          disabled={busy}
-          onClick={() => c.code !== current && onPick(c.code)}
-        >
-          {c.code}
-        </button>
-      ))}
+    <div className="currency-picker rise">
+      <button
+        type="button"
+        className="chip chip--on"
+        aria-expanded={open}
+        disabled={busy}
+        onClick={() => setOpen((v) => !v)}
+      >
+        {current ?? 'USD'}
+        {now ? ` · ${now.name}` : ''}
+      </button>
+      {open && (
+        <div className="currency-picker__panel glass" role="dialog" aria-label="Show amounts in">
+          <input
+            className="field__input"
+            type="search"
+            placeholder="Search currencies"
+            aria-label="Search currencies"
+            autoFocus
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <ul className="currency-picker__list">
+            {found.length === 0 && <li className="note">No currency matches.</li>}
+            {found.map((o) => (
+              <li key={o.code}>
+                <button
+                  type="button"
+                  className={`currency-picker__item ${o.code === current ? 'currency-picker__item--on' : ''}`}
+                  aria-pressed={o.code === current}
+                  disabled={!o.hasRate || busy}
+                  onClick={() => {
+                    setOpen(false);
+                    setQuery('');
+                    if (o.code !== current) onPick(o.code);
+                  }}
+                >
+                  <span className="currency-picker__code">{o.code}</span>
+                  <span className="currency-picker__name">{o.name}</span>
+                  <span className="currency-picker__symbol">{o.hasRate ? o.symbol : 'No rate'}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }
@@ -640,8 +718,19 @@ export function SavingsPanel({ savings }: { savings: Savings }) {
   );
 }
 
-/** Verified subscriptions whose latest charge is higher than the one before, in the same currency. */
-function PriceIncreases({ rows }: { rows: PriceIncrease[] }) {
+/**
+ * Verified subscriptions whose latest charge is higher than the one before (both in the billed
+ * currency, which the percentage compares), shown in the display currency.
+ */
+function PriceIncreases({
+  rows,
+  display,
+  rates,
+}: {
+  rows: PriceIncrease[];
+  display: string | null;
+  rates: Rates | null;
+}) {
   if (rows.length === 0) return null;
   return (
     <Section title="Price increases" icon="trendUp">
@@ -654,8 +743,10 @@ function PriceIncreases({ rows }: { rows: PriceIncrease[] }) {
             <span className="timeline-list__name">
               {p.name}
               <span className="timeline-list__meta">
-                {formatMoney({ amount: p.previous, currency: p.currency })} →{' '}
-                {formatMoney({ amount: p.current, currency: p.currency })}
+                {showMoney({ amount: p.previous, currency: p.currency }, display, rates).main} →{' '}
+                {showMoney({ amount: p.current, currency: p.currency }, display, rates).main}
+                {showMoney({ amount: p.current, currency: p.currency }, display, rates).state === 'unavailable' &&
+                  ` · Conversion to ${display} unavailable`}
               </span>
             </span>
             <span className="timeline-list__amount price-up">+{p.percent}%</span>
