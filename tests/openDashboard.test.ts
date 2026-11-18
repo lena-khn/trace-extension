@@ -25,7 +25,13 @@ describe('Open Full Dashboard: where it goes', () => {
   });
 
   it('accepts trace:open from the Web App alongside who / handoff', () => {
-    expect(asWebAppMessage({ type: 'trace:open' })).toEqual({ type: 'trace:open' });
+    expect(asWebAppMessage({ type: 'trace:open' })).toEqual({ type: 'trace:open', signedInAs: null });
+    const id = '0e6fc2aa-1111-4222-8333-444455556666';
+    expect(asWebAppMessage({ type: 'trace:open', signedInAs: id })).toEqual({ type: 'trace:open', signedInAs: id });
+    // Anything but a user id is dropped (never an email or a token).
+    for (const bad of ['me@example.com', 'eyJhbGciOi.x.y', 42, '../x'])
+      expect(asWebAppMessage({ type: 'trace:open', signedInAs: bad })).toEqual({ type: 'trace:open', signedInAs: null });
+    expect(asWebAppMessage({ type: 'trace:switch', code: 'x' })).toEqual({ type: 'trace:switch' });
     expect(asWebAppMessage({ type: 'trace:open-dashboard' })).toBeNull();
   });
 });

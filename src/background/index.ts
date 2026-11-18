@@ -172,8 +172,10 @@ chrome.runtime.onMessageExternal.addListener((raw: unknown, sender, reply) => {
   if (!message || !WEB_APP_ORIGIN || sender.origin !== WEB_APP_ORIGIN) return;
   const answer =
     message.type === 'trace:open'
-      ? answerOpen({ tabId: sender.tab?.id, url: sender.url, origin: sender.origin })
-      : answerWebApp(message.type);
+      ? answerOpen({ tabId: sender.tab?.id, url: sender.url, origin: sender.origin }, message.signedInAs)
+      : message.type === 'trace:switch'
+        ? answerSwitch()
+        : answerWebApp(message.type);
   void answer.then(reply, () => reply({ error: 'failed' }));
   return true;
 });
@@ -190,6 +192,27 @@ async function answerWebApp(type: 'trace:who' | 'trace:handoff') {
     return { error: 'failed' };
   }
   return { tokenHash: body.tokenHash };
+}
+
+/**
+ * "Continue as" / "Switch to" on the Web App: the same 60-second, single-use code as Open Full
+ * Dashboard, bound to the Web App's origin and redeemed by that page itself (web-handoff). Travels
+ * only in this reply; never stored or logged.
+ */
+async function answerSwitch() {
+  if (!supabase || !WEB_APP_ORIGIN) return { signedIn: false };
+  const { data } = await supabase.auth.getSession();
+  const session = data.session;
+  if (!session) return { signedIn: false };
+  const { data: body, error } = await supabase.functions.invoke<{ code?: string }>('web-handoff', {
+    body: { action: 'issue', origin: WEB_APP_ORIGIN, destination: DASHBOARD_PATH },
+  });
+  if (error || !body?.code) {
+    console.warn('[web-app] switch code not issued', error?.name ?? 'empty');
+    trackLater('extension_error', { step: 'auth_switch', error_code: 'code_not_issued' });
+    return { error: 'failed' };
+  }
+  return { code: body.code, userId: session.user.id };
 }
 
 /**
@@ -225,7 +248,7 @@ async function openDashboard(): Promise<{ status: 'opened' | 'signed-out' | 'fai
 }
 
 /** The opened tab asks for its sign-in code: used up on the first ask; only for the same account. */
-async function answerOpen(sender: { tabId?: number; url?: string; origin?: string }) {
+async function answerOpen(sender: { tabId?: number; url?: string; origin?: string }, signedInAs: string | null = null) {
   if (!supabase || !WEB_APP_ORIGIN) return { pending: false };
   const saved = (await chrome.storage.session.get(PENDING_OPEN_KEY))[PENDING_OPEN_KEY];
   const { open, rest } = takePending(saved, sender, WEB_APP_ORIGIN, Date.now());
@@ -236,11 +259,14 @@ async function answerOpen(sender: { tabId?: number; url?: string; origin?: strin
   if (!session) return { pending: true, signedIn: false };
   // Signed out and into another account since the click: that account was not the one asked for.
   if (session.user.id !== open.userId) return { pending: true, error: 'account_changed' };
+  // The page is already signed in to this account: nothing to hand over.
+  if (signedInAs && signedInAs === session.user.id.toLowerCase()) return { pending: true, same: true, userId: open.userId };
   const { data: body, error } = await supabase.functions.invoke<{ code?: string }>('web-handoff', {
     body: { action: 'issue', origin: WEB_APP_ORIGIN, destination: open.path },
   });
   if (error || !body?.code) {
     console.warn('[web-app] dashboard code not issued', error?.name ?? 'empty');
+    trackLater('extension_error', { step: 'auth_open', error_code: 'code_not_issued' });
     return { pending: true, error: 'failed' };
   }
   return { pending: true, code: body.code, userId: open.userId };

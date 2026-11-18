@@ -3,7 +3,11 @@ import { googleClientId } from '../lib/config';
 import { continueWithGoogle } from './oneStep';
 import { supabase } from './supabase';
 
-export type ActionResult = { status: 'done' } | { status: 'cancelled' } | { status: 'error'; message: string };
+/** reason: a short code for the diagnosis log (never a token or a message). */
+export type ActionResult =
+  | { status: 'done' }
+  | { status: 'cancelled' }
+  | { status: 'error'; message: string; reason?: string };
 
 /** Where Google sign-in returns to. Must be in Supabase → Auth → URL Configuration → Redirect URLs. */
 export function authRedirectUrl(): string {

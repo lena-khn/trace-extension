@@ -26,12 +26,29 @@ export function externallyConnectable(url: string | null | undefined): { matches
   return origin ? { matches: [`${origin}/*`] } : null;
 }
 
-/** Messages the Web App may send; anything else is ignored. */
-export type WebAppMessage = { type: 'trace:who' } | { type: 'trace:handoff' } | { type: 'trace:open' };
+/**
+ * Messages the Web App may send; anything else is ignored.
+ * - trace:open: the tab Open Full Dashboard created asks for its code. signedInAs: the Trace account
+ *   that page is already signed in to (a user id), so no code is issued for the same account.
+ * - trace:switch: "Continue as" / "Switch to": a single-use code for this extension's account.
+ * - trace:handoff: the same for Web App builds older than trace:switch (a one-time login token).
+ */
+export type WebAppMessage =
+  | { type: 'trace:who' }
+  | { type: 'trace:handoff' }
+  | { type: 'trace:switch' }
+  | { type: 'trace:open'; signedInAs: string | null };
+
+const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function asWebAppMessage(value: unknown): WebAppMessage | null {
-  const type = (value as { type?: unknown } | null)?.type;
-  return type === 'trace:who' || type === 'trace:handoff' || type === 'trace:open' ? { type } : null;
+  const v = value as { type?: unknown; signedInAs?: unknown } | null;
+  const type = v?.type;
+  if (type === 'trace:open') {
+    const id = typeof v?.signedInAs === 'string' && USER_ID.test(v.signedInAs) ? v.signedInAs.toLowerCase() : null;
+    return { type, signedInAs: id };
+  }
+  return type === 'trace:who' || type === 'trace:handoff' || type === 'trace:switch' ? { type } : null;
 }
 
 /**

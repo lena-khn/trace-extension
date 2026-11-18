@@ -1,4 +1,5 @@
 /// <reference types="chrome" />
+import { withTimeout } from '../lib/timeout';
 import { supabaseAnonKey, supabaseUrl } from '../lib/config';
 import type { ActionResult } from './auth';
 import { supabase } from './supabase';
@@ -55,6 +56,8 @@ function randomState(): string {
 }
 
 const FAILED = 'Could not sign in with Google. Try again.';
+/** Each backend step after Google's window (code exchange, sign-in, Gmail link) gets this long. */
+export const STEP_TIMEOUT_MS = 20_000;
 
 export async function continueWithGoogle(clientId: string): Promise<ActionResult> {
   if (!supabase) return { status: 'error', message: 'Trace is not set up in this build.' };
@@ -79,8 +82,11 @@ export async function continueWithGoogle(clientId: string): Promise<ActionResult
   if (got === 'failed') return { status: 'error', message: FAILED };
 
   let start: { idToken?: string; handle?: string | null; error?: string };
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), STEP_TIMEOUT_MS);
   try {
     const response = await fetch(`${supabaseUrl}/functions/v1/google-signin`, {
+      signal: abort.signal,
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -90,28 +96,42 @@ export async function continueWithGoogle(clientId: string): Promise<ActionResult
       body: JSON.stringify({ code: got.code, redirectUri }),
     });
     start = (await response.json()) as typeof start;
-  } catch {
-    return { status: 'error', message: FAILED };
+  } catch (caught) {
+    const timedOut = caught instanceof Error && caught.name === 'AbortError';
+    return { status: 'error', message: FAILED, reason: timedOut ? 'exchange_timeout' : 'exchange_network' };
+  } finally {
+    clearTimeout(timer);
   }
   if (!start.idToken) {
     console.error('[auth] google sign-in failed', start.error ?? 'unknown');
-    return { status: 'error', message: FAILED };
+    return { status: 'error', message: FAILED, reason: `exchange_${typeof start.error === 'string' ? start.error : 'unknown'}` };
   }
 
-  const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: start.idToken });
-  if (error) {
-    console.error('[auth] sign-in with Google ID token failed', error.code ?? error.status ?? 'unknown');
-    return { status: 'error', message: FAILED };
+  const client = supabase;
+  const signedIn = await withTimeout(
+    client.auth.signInWithIdToken({ provider: 'google', token: start.idToken }),
+    STEP_TIMEOUT_MS,
+    'id_token',
+  ).catch(() => null);
+  if (!signedIn || signedIn.error) {
+    const code = signedIn?.error ? (signedIn.error.code ?? String(signedIn.error.status ?? 'unknown')) : 'timeout';
+    console.error('[auth] sign-in with Google ID token failed', code);
+    return { status: 'error', message: FAILED, reason: `id_token_${code}` };
   }
   if (!start.handle) return { status: 'done' };
 
-  const linked = await supabase.functions.invoke('gmail-account', {
-    body: { action: 'link_signin', handle: start.handle },
-  });
+  // Signed in from here on: a Gmail link that fails or is slow never undoes that.
+  const linked = await withTimeout(
+    client.functions.invoke('gmail-account', { body: { action: 'link_signin', handle: start.handle } }),
+    STEP_TIMEOUT_MS,
+    'link_signin',
+  ).catch(() => ({ data: { status: 'link_timeout' } }));
   const result = (linked.data ?? {}) as { status?: string; accountId?: string; reason?: string };
   if (result.status === 'connected' && result.accountId) {
-    const scan = await supabase.functions.invoke('scan-start', { body: { accountIds: [result.accountId] } });
-    if (scan.error) console.error('[gmail] scan did not start', scan.error.name);
+    // The scan starts in the background: signing in never waits for it.
+    void client.functions
+      .invoke('scan-start', { body: { accountIds: [result.accountId] } })
+      .then((scan) => scan.error && console.error('[gmail] scan did not start', scan.error.name));
   } else {
     // Signed in either way; the panel offers Connect Gmail when nothing was linked.
     console.error('[auth] Gmail not linked at sign-in', result.reason ?? result.status ?? 'unknown');

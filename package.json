@@ -1,7 +1,7 @@
 {
   "name": "trace-extension",
   "private": true,
-  "version": "0.5.4",
+  "version": "0.5.5",
   "description": "Trace Chrome extension (Manifest V3): subscriptions from one Gmail inbox, alerts, and a link to the Trace Web App. Same Supabase backend and Trace login as the Web App.",
   "type": "module",
   "scripts": {

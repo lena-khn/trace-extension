@@ -29,6 +29,7 @@ import { isAdmin } from '../api/admin';
 import { supabase } from '../api/supabase';
 import { isConfigured } from '../lib/config';
 import { LOAD_TIMEOUT_MS, withTimeout } from '../lib/timeout';
+import { reasonCode, sessionOutcome, sessionRetryDelay } from '../lib/authSession';
 import { clearCache, readCache, savedSessionUser, writeCache } from './cache';
 import { localToday } from '../lib/date';
 import type { Actions, Activity, TraceUser, ViewState } from '../types';
@@ -96,6 +97,9 @@ export function useTrace(): { view: ViewState; activity: Activity; actions: Acti
     trackLater('extension_opened', { surface, reason: user ? 'signed_in' : 'signed_out' });
   }, [user]);
 
+  /** Checks the session again now (Try again, back online); set by the session effect. */
+  const recheckSession = useRef<() => void>(() => undefined);
+
   // Session: read once, then follow sign-in, sign-out and token refreshes.
   useEffect(() => {
     if (!supabase) return;
@@ -107,27 +111,68 @@ export function useTrace(): { view: ViewState; activity: Activity; actions: Acti
       setUser((u) => (u === undefined ? saved.user : u));
       setUserId((id) => id ?? saved.id);
     });
-    withTimeout(supabase.auth.getSession(), LOAD_TIMEOUT_MS, 'session')
-      .then(({ data: s }) => {
+    const client = supabase;
+    let live = true;
+    let attempt = 0;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    // A renewal that failed on the network (or a check that stalled) is never taken for signed out:
+    // the saved account and its copy stay, and the check is tried again by itself.
+    const unreachable = (reason: string) => {
+      if (attempt === 0) {
+        console.warn('[auth] session not reachable', reason);
+        trackLater('extension_error', { step: 'auth_session', error_code: reason });
+      }
+      setSessionStuck(true);
+      if (retryTimer) clearTimeout(retryTimer);
+      retryTimer = setTimeout(() => void check(), sessionRetryDelay(attempt++));
+    };
+    const check = async () => {
+      if (retryTimer) clearTimeout(retryTimer);
+      retryTimer = null;
+      let result: Awaited<ReturnType<typeof client.auth.getSession>>;
+      try {
+        result = await withTimeout(client.auth.getSession(), LOAD_TIMEOUT_MS, 'session');
+      } catch {
+        if (live && !checked) unreachable('timeout');
+        return;
+      }
+      if (!live || checked) return;
+      const outcome = sessionOutcome(result);
+      if (outcome === 'unreachable') return unreachable('unreachable');
+      checked = true;
+      timing.current.session = sinceOpen();
+      setSessionStuck(false);
+      const s = result.data.session;
+      setUser(s ? toUser(s.user) : null);
+      setUserId(s?.user.id ?? null);
+      if (!s) void clearCache();
+    };
+    recheckSession.current = () => {
+      if (!checked) {
+        attempt = 0;
+        void check();
+      }
+    };
+    void check();
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      // The check above answers for this open (INITIAL_SESSION would say "signed out" while a renewal
+      // only waits for the network).
+      if (event === 'INITIAL_SESSION') return;
+      if (session) {
         checked = true;
-        timing.current.session = sinceOpen();
-        setUser(s.session ? toUser(s.session.user) : null);
-        setUserId(s.session?.user.id ?? null);
-        if (!s.session) void clearCache();
-      })
-      .catch((caught: unknown) => {
-        console.error(
-          '[trace] session not read',
-          caught instanceof Error ? caught.message : 'unknown',
-        );
-        trackLater('dashboard_error', { step: 'session', error_code: 'session_timed_out' });
-        setSessionStuck(true);
-      });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+        setSessionStuck(false);
+      }
       setUser(session ? toUser(session.user) : null);
       setUserId(session?.user.id ?? null);
     });
-    return () => sub.subscription.unsubscribe();
+    const onOnline = () => recheckSession.current();
+    window.addEventListener('online', onOnline);
+    return () => {
+      live = false;
+      if (retryTimer) clearTimeout(retryTimer);
+      window.removeEventListener('online', onOnline);
+      sub.subscription.unsubscribe();
+    };
   }, []);
 
   // Stale exchange rates are refreshed on the backend at most once per open (never reads Gmail).
@@ -332,17 +377,23 @@ export function useTrace(): { view: ViewState; activity: Activity; actions: Acti
     signIn: () => {
       if (activity.busy) return;
       setActivity({ busy: 'sign-in', notice: null });
-      void signInWithGoogle().then((r) => {
-        if (r.status === 'done') trackLater('extension_activated');
-        // Attach this Chrome to the account now, so its notifications start without waiting for the alarm.
-        if (r.status === 'done') requestCheck();
-        if (r.status === 'error')
-          trackLater('extension_error', { step: 'sign_in', error_code: 'sign_in_failed' });
-        setActivity({
-          busy: null,
-          notice: r.status === 'error' ? { tone: 'error', text: r.message } : null,
+      void signInWithGoogle()
+        .catch((caught: unknown) => ({
+          status: 'error' as const,
+          message: 'Could not sign in with Google. Try again.',
+          reason: caught instanceof Error ? caught.name : 'unknown',
+        }))
+        .then((r) => {
+          if (r.status === 'done') trackLater('extension_activated');
+          // Attach this Chrome to the account now, so its notifications start without waiting for the alarm.
+          if (r.status === 'done') requestCheck();
+          if (r.status === 'error')
+            trackLater('extension_error', { step: 'sign_in', error_code: reasonCode(r.reason ?? 'sign_in_failed') });
+          setActivity({
+            busy: null,
+            notice: r.status === 'error' ? { tone: 'error', text: r.message } : null,
+          });
         });
-      });
     },
     // This Chrome stops showing the account's notifications first, while it can still prove who it is.
     signOut: () => void Promise.allSettled([unregisterInstall(), clearCache()]).finally(() => signOut()),
@@ -429,7 +480,7 @@ export function useTrace(): { view: ViewState; activity: Activity; actions: Acti
         });
     },
     // A stuck session read can only be retried by starting the page again.
-    retry: () => (sessionStuck && !data ? window.location.reload() : void load(true)),
+    retry: () => (sessionStuck ? recheckSession.current() : void load(true)),
     dismissNotice: () => setActivity((a) => ({ ...a, notice: null })),
   };
 
