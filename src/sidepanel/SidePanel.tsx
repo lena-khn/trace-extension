@@ -42,6 +42,7 @@ import type { Rates } from '../lib/money';
 import { formatShortDate, localToday } from '../lib/date';
 import { trackLater } from '../api/analytics';
 import { Icon } from '../components/Icon';
+import { DiscoveryFigures, DiscoveryMomentCard, ForgottenYearly } from './DiscoveryPanel';
 import type { Actions, Activity, GmailAccount, Subscription, ViewState } from '../types';
 
 type GmailAccountList = GmailAccount[];
@@ -352,6 +353,9 @@ function body({ state, activity, actions }: Props, nav: Nav, openSettings?: () =
               />
             )}
           </div>
+          {state.discovery && inbox == null && (
+            <DiscoveryMomentCard d={state.discovery} display={spending?.monthly.currency ?? null} rates={state.rates ?? null} />
+          )}
           {state.savings && <SavingsPanel savings={state.savings} />}
           <Stats
             items={[
@@ -362,6 +366,9 @@ function body({ state, activity, actions }: Props, nav: Nav, openSettings?: () =
                 : { label: 'Free trials', value: String(trials.length) },
             ]}
           />
+          {state.discovery && inbox == null && (
+            <DiscoveryFigures d={state.discovery} display={spending?.monthly.currency ?? null} rates={state.rates ?? null} />
+          )}
           {detections && detections.length > 0 && (
             <Section
               title="New from Gmail"
@@ -415,6 +422,9 @@ function body({ state, activity, actions }: Props, nav: Nav, openSettings?: () =
                 />
               ))}
             </Section>
+          )}
+          {state.discovery && inbox == null && (
+            <ForgottenYearly d={state.discovery} display={spending?.monthly.currency ?? null} rates={state.rates ?? null} />
           )}
           <Section id="section-trials" title="Free trials" icon="sparkle">
             {trials.length === 0 ? (
@@ -580,6 +590,7 @@ function RenewalTimeline({
               <span className="timeline-list__meta">
                 {categoryOf(s.provider)}
                 {s.interval ? ` · ${BILLED[s.interval]}` : ''}
+                {s.renewalBasis === 'estimated' ? ' · estimated date' : ''}
               </span>
             </span>
             <span className="timeline-list__amount">

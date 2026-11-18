@@ -1696,3 +1696,77 @@ h3 {
     animation: none;
   }
 }
+
+/* ---------- Subscription discovery (2026-11-19): the one-time summary card ---------- */
+
+.moment {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-s);
+  padding: var(--gap-l);
+  border-radius: var(--radius-bar);
+  border: 1px solid var(--red-border);
+}
+
+.moment__title {
+  margin: 0;
+  font-size: var(--fs-section);
+  font-weight: 700;
+}
+
+.moment__facts,
+.moment__perks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-xs);
+}
+
+.moment__facts li {
+  color: var(--text-2);
+  font-size: var(--fs-body);
+}
+
+.moment__facts strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.moment__pro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-xs);
+  padding-top: var(--gap-s);
+  border-top: 1px solid var(--divider);
+}
+
+.moment__pro-title {
+  margin: 0;
+  font-weight: 600;
+  font-size: var(--fs-body);
+}
+
+.moment__perks li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gap-xs);
+  font-size: var(--fs-small);
+}
+
+.moment__perks li > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--red);
+}
+
+.moment__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-s);
+}
+
+.moment__gate {
+  margin-top: var(--gap-s);
+}

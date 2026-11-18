@@ -48,8 +48,14 @@ export type Subscription = {
   amountText: string | null;
   /** Null when no email states the billing period (scan rows only): "Period unknown" in the app. */
   interval: BillingInterval | null;
-  /** ISO date, only when known. Never estimated. */
+  /**
+   * ISO date, only when known. An email states it, the user entered it, or (yearly plans only,
+   * 20261119120000) it is a year after the last paid yearly charge: then renewalBasis is
+   * 'estimated' and the panel always says so.
+   */
   nextRenewal: string | null;
+  /** Where nextRenewal comes from; null on an older backend (read as stated). */
+  renewalBasis?: 'stated' | 'estimated' | 'user' | null;
   account: string;
   /** Inboxes that found it (get_subscription_sources); empty for one the user added. */
   accountIds?: string[];
@@ -139,6 +145,8 @@ export type ViewState =
       savings?: import('../api/data').Savings | null;
       /** Verified price increases. */
       priceIncreases?: import('../api/data').PriceIncrease[];
+      /** Monthly and yearly figures and the yearly list; null when not shown (see useTrace). */
+      discovery?: import('../api/discovery').Discovery | null;
       /** Undefined until new-email detection exists (Phase 2). */
       detections?: Detection[];
       /** The inbox the dashboard is filtered to; null: all inboxes. */

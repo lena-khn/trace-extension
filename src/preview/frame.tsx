@@ -9,11 +9,46 @@ import type { Actions, Activity } from '../types';
 import { sampleControls } from './cancelSamples';
 import { sampleStates, type SampleName } from './samples';
 import { isAlertFeature } from '../api/featureAlerts';
+import { toDiscovery } from '../api/discovery';
 
 // Dev-only design preview: renders one surface in one state, chosen by the URL. Buttons do nothing.
 const params = new URLSearchParams(location.search);
 const name = (params.get('state') ?? 'signed-out') as SampleName;
-const state = sampleStates[name] ?? sampleStates['signed-out'];
+const picked = sampleStates[name] ?? sampleStates['signed-out'];
+// ?discovery=free|pro: SAMPLE monthly and yearly figures (the real ones come from get_discovery_summary);
+// ?moment=1 also shows the one-time summary card.
+const discovery = params.get('discovery');
+const state =
+  discovery && picked.kind === 'ready'
+    ? {
+        ...picked,
+        discovery: toDiscovery({
+          tier: discovery === 'pro' ? 'paid' : 'free',
+          currency: picked.spending?.monthly.currency ?? 'USD',
+          today: new Date().toISOString().slice(0, 10),
+          ready: true,
+          show_moment: params.get('moment') === '1',
+          monthly: { count: 7, amount: 86, unconverted: 0 },
+          yearly: { count: 3, amount: 420, monthly_equivalent: 35, unconverted: 0 },
+          other: { count: 0, monthly_amount: 0 },
+          total: { count: 10, monthly: 121, annual: 1452, unconverted: 0 },
+          upcoming_yearly: { window_days: 60, count: 1, amount: 79 },
+          renewing_soon: { window_days: 30, count: 4 },
+          needs_review: 0,
+          forgotten_yearly: {
+            rows: [
+              { id: 'y1', name: 'Pixelgrove Pro', price: 79, currency: 'USD', converted: 79, last_payment: '2025-12-04', next_renewal: '2026-12-04', basis: 'estimated', days_until: 15, status: 'active' },
+              ...(discovery === 'pro'
+                ? [{ id: 'y2', name: 'NameWharf Privacy Plus', price: 14.99, currency: 'USD', converted: 14.99, last_payment: '2026-01-22', next_renewal: '2027-01-22', basis: 'stated', days_until: 65, status: 'active' }]
+                : []),
+            ],
+            total_count: discovery === 'pro' ? 2 : 3,
+            hidden_count: discovery === 'pro' ? 0 : 2,
+            hidden_amount: discovery === 'pro' ? null : 341,
+          },
+        }),
+      }
+    : picked;
 const detail = params.get('detail');
 
 const noop = () => {};

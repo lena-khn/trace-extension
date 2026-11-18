@@ -1,6 +1,7 @@
 import type { User } from '@supabase/supabase-js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { signInWithGoogle, signOut } from '../api/auth';
+import { fetchDiscovery } from '../api/discovery';
 import {
   convertSavings,
   convertSummary,
@@ -215,6 +216,7 @@ export function useTrace(): { view: ViewState; activity: Activity; actions: Acti
         awaitingProof,
         savings,
         priceIncreases,
+        discovery,
       ] = await withTimeout(
         Promise.all([
           noInboxHere ? Promise.resolve(null) : fetchSpending(inbox, allAccounts.map((a) => a.id)),
@@ -226,6 +228,7 @@ export function useTrace(): { view: ViewState; activity: Activity; actions: Acti
           fetchAwaitingProof().catch(() => []),
           fetchSavings().catch(() => null),
           fetchPriceIncreases().catch(() => []),
+          fetchDiscovery().catch(() => null),
         ]),
         LOAD_TIMEOUT_MS,
         'load',
@@ -257,6 +260,9 @@ export function useTrace(): { view: ViewState; activity: Activity; actions: Acti
         // Savings are counted per Trace login; shown only when this inbox is the user's only one.
         savings: scope.otherInboxes === 0 ? savings : null,
         priceIncreases: priceIncreases.filter((p) => shownIds.has(p.subscriptionId)),
+        // Counted over every connected inbox (as savings): shown only when this inbox is the only one,
+        // so the figures always match the list here.
+        discovery: scope.otherInboxes === 0 ? discovery : null,
         otherInboxes: scope.otherInboxes,
         at: new Date().toISOString(),
       };
@@ -271,7 +277,8 @@ export function useTrace(): { view: ViewState; activity: Activity; actions: Acti
       setFailed(false);
       // Kept for the next open. The extension always shows this same scope (its one inbox), so the
       // copy is exactly what the next open shows first.
-      if (uid) void writeCache(uid, fresh);
+      // A saved copy never shows the one-time summary again: only a fresh answer from the server does.
+      if (uid) void writeCache(uid, fresh.discovery ? { ...fresh, discovery: { ...fresh.discovery, showMoment: false } } : fresh);
       const ms = sinceOpen() - started;
       console.info(`[trace] ${rid} load ${ms}ms`);
       if (!timing.current.sent) {

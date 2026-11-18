@@ -1,6 +1,7 @@
 import type { CardRoute } from '../api/cancellation';
 import type { PriceIncrease, Savings } from '../api/data';
 import type { Trial } from '../api/trials';
+import type { Discovery } from '../api/discovery';
 import type { Rates } from '../lib/money';
 import type {
   GmailAccount,
@@ -27,6 +28,8 @@ export type Loaded = {
   savings?: Savings | null;
   /** Verified price increases. */
   priceIncreases?: PriceIncrease[];
+  /** Monthly and yearly figures and the yearly list (get_discovery_summary); null when not shown. */
+  discovery?: Discovery | null;
   /** The user's other linked inboxes, which only the Web App shows. */
   otherInboxes?: number;
   at: string;
@@ -88,6 +91,7 @@ export function deriveView(input: ViewInput): ViewState {
     awaitingProof: data.awaitingProof ?? [],
     savings: data.savings ?? null,
     priceIncreases: data.priceIncreases ?? [],
+    discovery: data.discovery ?? null,
     selectedInbox: input.selectedInbox ?? null,
     otherInboxes,
     sync,

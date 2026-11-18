@@ -13,6 +13,9 @@ import { traceAppUrl } from '../lib/config';
 import { currentWindowId, openSidePanel } from '../lib/chrome';
 import { formatMoney } from '../lib/money';
 import type { ViewState } from '../types';
+import type { Discovery } from '../api/discovery';
+import type { Rates } from '../lib/money';
+import { showMoney } from '../lib/currency';
 import { FeatureAlertCard } from '../components/FeatureAlertCard';
 import type { PopupAlert } from './useFeatureAlert';
 
@@ -123,6 +126,7 @@ function summary(state: ViewState) {
             {state.spending && ` · ${formatMoney(state.spending.upcoming30)} in the next 30 days`}
           </p>
           {state.spending && <UnconvertedNote count={state.spending.unconvertedCount} />}
+          {state.discovery && state.discovery.total.count > 0 && <p className="body">{discoveryLine(state.discovery, state.rates ?? null)}</p>}
         </>
       );
   }
@@ -132,4 +136,11 @@ function summary(state: ViewState) {
 export function activeLine(active: number, trials: number): string {
   const trialText = trials > 0 ? ` · ${trials} free ${trials === 1 ? 'trial' : 'trials'}` : '';
   return `${active} active${trialText}`;
+}
+
+/** "7 monthly · 3 yearly · $1,452 a year" from the server's summary (get_discovery_summary). */
+export function discoveryLine(d: Discovery, rates: Rates | null, display: string | null = null): string {
+  const year = showMoney({ amount: d.total.annual, currency: d.currency }, display ?? d.currency, rates);
+  const total = year.state === 'unavailable' ? '' : ` · ${year.main} a year`;
+  return `${d.monthly.count} monthly · ${d.yearly.count} yearly${total}`;
 }

@@ -167,7 +167,7 @@ export function DetailView({
             Cancel {overview.name}
             {overview.plan ? ` ${overview.plan}` : ''}?
           </p>
-          <p className="body">{impact(overview)}</p>
+          <p className="body">{impact(overview, sub.renewalBasis === 'estimated')}</p>
           <div className="panel__actions">
             <Button variant="danger" onClick={() => c.answerFinal(true)}>
               Cancel subscription
@@ -246,7 +246,7 @@ export function DetailView({
         <>
           <p className="panel__title">Before you go to {name}</p>
           <ul className="facts">
-            <li>{impact(overview)}</li>
+            <li>{impact(overview, sub.renewalBasis === 'estimated')}</li>
             <li>
               {overview.route.official
                 ? `${name}'s official page opens in a new tab, and you finish there.`
@@ -327,9 +327,12 @@ export function DetailView({
   }
 }
 
-function impact(o: Overview): string {
+/** estimated: the date is a year after the last yearly payment (no email states it), and says so. */
+function impact(o: Overview, estimated = false): string {
   if (o.route.accessUntilPeriodEnd && o.nextRenewal)
-    return `${o.route.name || o.name} says you keep access until ${formatShortDate(o.nextRenewal)}.`;
+    return estimated
+      ? `${o.route.name || o.name} says you keep access until your paid period ends (estimated ${formatShortDate(o.nextRenewal)}).`
+      : `${o.route.name || o.name} says you keep access until ${formatShortDate(o.nextRenewal)}.`;
   if (o.route.accessUntilPeriodEnd)
     return `${o.route.name || o.name} says you keep access until your paid period ends.`;
   return `Check with ${o.route.name || o.name} when your access ends.`;
