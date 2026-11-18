@@ -123,8 +123,11 @@ function summary(state: ViewState) {
           )}
           <p className="body">
             {activeLine(state.subscriptions.filter((s) => s.verification.state === 'verified').length, state.trials?.length ?? 0)}
-            {state.spending && ` · ${formatMoney(state.spending.upcoming30)} in the next 30 days`}
           </p>
+          {/* The charges coming up: red and a size up, so it is seen first after the total. */}
+          {state.spending && (
+            <p className="popup__upcoming">{formatMoney(state.spending.upcoming30)} in the next 30 days</p>
+          )}
           {state.spending && <UnconvertedNote count={state.spending.unconvertedCount} />}
           {state.discovery && state.discovery.total.count > 0 && <p className="body">{discoveryLine(state.discovery, state.rates ?? null)}</p>}
         </>

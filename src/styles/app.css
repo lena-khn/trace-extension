@@ -673,6 +673,15 @@ h3 {
   line-height: 1;
 }
 
+/* Popup: the next 30 days' charges, in red and a size up from the line above. */
+.popup__upcoming {
+  margin: 0;
+  color: var(--red);
+  font-size: var(--fs-title);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 .popup__amount {
   display: flex;
   flex-direction: column;
