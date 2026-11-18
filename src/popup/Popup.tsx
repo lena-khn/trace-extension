@@ -6,6 +6,7 @@ import {
   LogoMark,
   SpendingAmount,
   UnconvertedNote,
+  DASHBOARD_SIGNED_OUT,
   openDashboard,
 } from '../components/ui';
 import { traceAppUrl } from '../lib/config';
@@ -19,6 +20,8 @@ import type { ViewState } from '../types';
  */
 export function Popup({ state, appUrl = traceAppUrl }: { state: ViewState; appUrl?: string | null }) {
   const [windowId, setWindowId] = useState<number | null>(null);
+  const [opening, setOpening] = useState(false);
+  const [signedOut, setSignedOut] = useState(false);
   useEffect(() => {
     void currentWindowId().then(setWindowId);
   }, []);
@@ -42,9 +45,27 @@ export function Popup({ state, appUrl = traceAppUrl }: { state: ViewState; appUr
           <Icon name="arrowRight" size={16} />
         </Button>
         {appUrl && (state.kind === 'ready' || state.kind === 'empty') && (
-          <Button variant="ghost" block onClick={() => openDashboard(appUrl)}>
+          <Button
+            variant="ghost"
+            block
+            busy={opening}
+            onClick={() => {
+              if (opening) return;
+              setOpening(true);
+              setSignedOut(false);
+              void openDashboard(appUrl).then((r) => {
+                setOpening(false);
+                setSignedOut(r === 'signed-out');
+              });
+            }}
+          >
             Open Full Dashboard
           </Button>
+        )}
+        {signedOut && (
+          <p className="popup__message" role="alert">
+            {DASHBOARD_SIGNED_OUT}
+          </p>
         )}
       </div>
     </div>

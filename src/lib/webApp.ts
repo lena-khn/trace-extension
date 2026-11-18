@@ -27,9 +27,71 @@ export function externallyConnectable(url: string | null | undefined): { matches
 }
 
 /** Messages the Web App may send; anything else is ignored. */
-export type WebAppMessage = { type: 'trace:who' } | { type: 'trace:handoff' };
+export type WebAppMessage = { type: 'trace:who' } | { type: 'trace:handoff' } | { type: 'trace:open' };
 
 export function asWebAppMessage(value: unknown): WebAppMessage | null {
   const type = (value as { type?: unknown } | null)?.type;
-  return type === 'trace:who' || type === 'trace:handoff' ? { type } : null;
+  return type === 'trace:who' || type === 'trace:handoff' || type === 'trace:open' ? { type } : null;
+}
+
+/**
+ * "Open Full Dashboard" signs the Web App in as the same account. The click records a pending open for
+ * the ONE tab it creates (chrome.storage.session: memory only, gone when Chrome closes). When that tab
+ * loads the Web App signed out, it asks (trace:open); the open is used up on the first ask, and only
+ * then is a 60-second, single-use code fetched from the backend (web-handoff) and handed over.
+ */
+export const PENDING_OPEN_KEY = 'trace:pending-open';
+
+/** How long after the click the opened tab may ask. */
+export const PENDING_OPEN_MS = 60_000;
+
+/** The page Open Full Dashboard lands on. */
+export const DASHBOARD_PATH = '/overview';
+
+export type PendingOpen = { tabId: number; userId: string; path: string; at: number };
+
+export function dashboardUrl(appUrl: string): string | null {
+  const origin = webAppOrigin(appUrl);
+  return origin ? `${origin}${DASHBOARD_PATH}` : null;
+}
+
+/** Saved opens, minus the expired ones (at most a handful: one per click). */
+export function livePending(saved: unknown, now: number): PendingOpen[] {
+  if (!Array.isArray(saved)) return [];
+  return saved.filter(
+    (p): p is PendingOpen =>
+      !!p &&
+      typeof p.tabId === 'number' &&
+      typeof p.userId === 'string' &&
+      typeof p.path === 'string' &&
+      typeof p.at === 'number' &&
+      now - p.at >= 0 &&
+      now - p.at < PENDING_OPEN_MS,
+  ).slice(-5);
+}
+
+/**
+ * The pending open this tab may use, and what stays saved. Only the tab the click created, still on
+ * the Web App's origin at the page it was opened for (Sign-in pages may add nothing but ?/#).
+ */
+export function takePending(
+  saved: unknown,
+  sender: { tabId?: number; url?: string; origin?: string },
+  webOrigin: string,
+  now: number,
+): { open: PendingOpen | null; rest: PendingOpen[] } {
+  const live = livePending(saved, now);
+  if (sender.tabId == null || sender.origin !== webOrigin) return { open: null, rest: live };
+  const mine = live.find((p) => p.tabId === sender.tabId) ?? null;
+  // Used up on the first ask, whatever happens next.
+  const rest = live.filter((p) => p.tabId !== sender.tabId);
+  if (!mine) return { open: null, rest };
+  let path: string | null = null;
+  try {
+    const u = new URL(sender.url ?? '');
+    path = u.origin === webOrigin ? u.pathname : null;
+  } catch {
+    path = null;
+  }
+  return { open: path === mine.path ? mine : null, rest };
 }

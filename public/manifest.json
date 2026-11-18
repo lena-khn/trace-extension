@@ -3,7 +3,7 @@
   "name": "Trace — Subscription & Free Trial Tracker",
   "short_name": "Trace",
   "description": "Finds every subscription and free trial in your Gmail. See monthly cost, upcoming renewals, trials ending soon and how to cancel.",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "minimum_chrome_version": "121",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqHlSXLrW/estWau1DU7QAIvU+JRYkn1wAZyEt12dU/HKgOgaDSwIiX6ngaGSF3aiCHz0ryIerdP5dUKJlruQFu6XXN4b67gWvTqOeUUgE4u+hlhEPV2RzhSeGTOjt35gi0aHiihFJh4DogM1dbDpc3mBaQtbuiR+j1VjF2u030uRlWv5l3jioSuclizePVTUUdaUYubMGGXpsV99SUYqnav6Dy1u0O/TyJ34v31UO/XPN4LsP6eJg0efaUmHacILB2D+jNXutg2IsDE7Zk1n6+eViwivIo6ehbClLTaiuVNyCNbVCA4aBqyoVah2+DSybTCBnEMav7OA6TroxZuBjQIDAQAB",
   "icons": {

@@ -639,6 +639,19 @@ h3 {
   gap: 6px;
 }
 
+/* Open Full Dashboard while signed out: one line above the bar / under the button. */
+.bottom__message,
+.popup__message {
+  margin: 0 0 var(--gap-s);
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  text-align: center;
+}
+
+.popup__message {
+  margin: 0;
+}
+
 /* ---------- Popup ---------- */
 
 .popup {

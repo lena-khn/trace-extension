@@ -741,21 +741,55 @@ function syncText(sync: SyncStatus): { title: string; detail: string } {
 }
 
 /**
- * Opens the Trace Web App's dashboard in a new tab. The Web App keeps its own sign-in: signed in, it
- * opens the dashboard; signed out, its sign-in page, which returns to the dashboard. No token or
- * account detail is put in the address.
+ * Opens the Trace Web App's Overview in a new tab, signed in as this account. The background checks
+ * the session (renewing an expired one) and records that the new tab, and only it, may sign in with a
+ * single-use code it asks for when it loads. No token or account detail is put in the address.
+ * Signed out: no tab; the caller shows a sign-in message.
  */
-export function openDashboard(appUrl: string) {
+export async function openDashboard(appUrl: string): Promise<'opened' | 'signed-out' | 'failed'> {
+  if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+    try {
+      const r = (await chrome.runtime.sendMessage({ type: 'trace:open-dashboard' })) as { status?: string } | undefined;
+      if (r?.status === 'opened' || r?.status === 'signed-out') return r.status;
+    } catch {
+      /* background not reachable: open the plain address below */
+    }
+  }
   const url = `${appUrl.replace(/\/+$/, '')}/overview`;
-  if (typeof chrome !== 'undefined' && chrome.tabs?.create) void chrome.tabs.create({ url, active: true });
+  if (typeof chrome !== 'undefined' && chrome.tabs?.create) await chrome.tabs.create({ url, active: true });
   else window.open(url, '_blank', 'noopener');
+  return 'opened';
+}
+
+export const DASHBOARD_SIGNED_OUT = 'Your Trace session ended. Sign in again to open the dashboard.';
+
+/** Open Full Dashboard, busy while it checks the session, with the signed-out message under it. */
+function useOpenDashboard(appUrl: string | null) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const open = () => {
+    if (!appUrl || busy) return;
+    setBusy(true);
+    setMessage(null);
+    void openDashboard(appUrl).then((r) => {
+      setBusy(false);
+      if (r === 'signed-out') setMessage(DASHBOARD_SIGNED_OUT);
+    });
+  };
+  return { busy, message, open };
 }
 
 /** Sync status, plus Open Full Dashboard when this build has the Web App's address. */
 export function BottomBar({ sync, appUrl }: { sync: SyncStatus; appUrl: string | null }) {
   const t = syncText(sync);
+  const dashboard = useOpenDashboard(appUrl);
   return (
     <div className="bottom">
+      {dashboard.message && (
+        <p className="bottom__message" role="alert">
+          {dashboard.message}
+        </p>
+      )}
       <div className="bottom__bar glass">
         <div className="bottom__status">
           <span className="bottom__title">
@@ -765,7 +799,7 @@ export function BottomBar({ sync, appUrl }: { sync: SyncStatus; appUrl: string |
           <span className="card__sub">{t.detail}</span>
         </div>
         {appUrl && (
-          <Button variant="light" onClick={() => openDashboard(appUrl)}>
+          <Button variant="light" busy={dashboard.busy} onClick={dashboard.open}>
             Open Full Dashboard
             <Icon name="arrowRight" size={16} />
           </Button>
