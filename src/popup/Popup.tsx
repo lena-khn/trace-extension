@@ -13,12 +13,23 @@ import { traceAppUrl } from '../lib/config';
 import { currentWindowId, openSidePanel } from '../lib/chrome';
 import { formatMoney } from '../lib/money';
 import type { ViewState } from '../types';
+import { FeatureAlertCard } from '../components/FeatureAlertCard';
+import type { PopupAlert } from './useFeatureAlert';
 
 /**
  * Compact summary: monthly spending, a button that opens the side panel, and Open Full Dashboard
  * (the Web App) once signed in. `appUrl`: the Web App's address; the preview passes its own.
  */
-export function Popup({ state, appUrl = traceAppUrl }: { state: ViewState; appUrl?: string | null }) {
+export function Popup({
+  state,
+  appUrl = traceAppUrl,
+  featureAlert = null,
+}: {
+  state: ViewState;
+  appUrl?: string | null;
+  /** A Premium feature alert (Free only; the server decides when one is due). */
+  featureAlert?: PopupAlert | null;
+}) {
   const [windowId, setWindowId] = useState<number | null>(null);
   const [opening, setOpening] = useState(false);
   const [signedOut, setSignedOut] = useState(false);
@@ -40,6 +51,9 @@ export function Popup({ state, appUrl = traceAppUrl }: { state: ViewState; appUr
           {newCount > 0 && <span className="tag">{newCount} new</span>}
         </div>
         <div className="popup__amount">{summary(state)}</div>
+        {featureAlert && state.kind === 'ready' && (
+          <FeatureAlertCard alert={featureAlert.alert} onClose={featureAlert.onClose} onUpgrade={featureAlert.onUpgrade} />
+        )}
         <Button variant="light" block onClick={() => openSidePanel(windowId)}>
           Open Trace
           <Icon name="arrowRight" size={16} />

@@ -5,6 +5,7 @@ import { PREF_KEYS, PREF_LABELS, type PrefKey, type Prefs } from '../notify/feed
 import { fromTimeInput, REMINDER_DAY_CHOICES, toTimeInput, type ReminderTime } from '../api/push';
 import { fetchProInfo, priceLine, type ProInfo } from '../api/plan';
 import { ProLock, type ExtensionProFeature } from '../components/ProLock';
+import { fetchAlertsEnabled, saveAlertsEnabled } from '../api/featureAlerts';
 
 /** Switches whose notifications only Pro gets (the server holds them back on Free: 20261116120000). */
 export const PRO_PREFS: Partial<Record<PrefKey, ExtensionProFeature>> = {
@@ -96,6 +97,17 @@ export function NotificationSettings({ api, onBack }: { api: SettingsApi; onBack
   const [checked, setChecked] = useState(false);
   const [pro, setPro] = useState<ProInfo | null>(null);
   const [lock, setLock] = useState<ExtensionProFeature | null>(null);
+  // Pro feature tips: one setting on the Trace server for the extension and the Web App (Free only).
+  const [tips, setTips] = useState<boolean | null>(null);
+  const [savingTips, setSavingTips] = useState(false);
+  useEffect(() => {
+    if (pro?.tier !== 'free') return;
+    let live = true;
+    void fetchAlertsEnabled().then((on) => live && setTips(on));
+    return () => {
+      live = false;
+    };
+  }, [pro?.tier]);
 
   useEffect(() => {
     let live = true;
@@ -174,6 +186,33 @@ export function NotificationSettings({ api, onBack }: { api: SettingsApi; onBack
           </div>
         )}
         {api.loadTime && api.saveTime && <ReminderTimeSettings load={api.loadTime} save={api.saveTime} />}
+        {pro?.tier === 'free' && tips != null && (
+          <div className="settings glass">
+            <label className="settings__row">
+              <span className="settings__text">
+                <span className="settings__title">Pro feature tips</span>
+                <span className="settings__hint">A short note now and then about a Pro feature, here and in the Web App.</span>
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                className="switch"
+                checked={tips}
+                aria-checked={tips}
+                disabled={savingTips}
+                onChange={() => {
+                  const next = !tips;
+                  setSavingTips(true);
+                  void saveAlertsEnabled(next).then((ok) => {
+                    setSavingTips(false);
+                    if (ok) setTips(next);
+                    else setProblem('That change wasn’t saved. Try again.');
+                  });
+                }}
+              />
+            </label>
+          </div>
+        )}
         <p className="body">Reminders arrive at your time while Chrome is running. Windows and macOS must allow Chrome’s notifications.</p>
         <Button
           variant="ghost"

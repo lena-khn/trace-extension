@@ -8,6 +8,7 @@ import { ALL_ON, type Prefs } from '../notify/feed';
 import type { Actions, Activity } from '../types';
 import { sampleControls } from './cancelSamples';
 import { sampleStates, type SampleName } from './samples';
+import { isAlertFeature } from '../api/featureAlerts';
 
 // Dev-only design preview: renders one surface in one state, chosen by the URL. Buttons do nothing.
 const params = new URLSearchParams(location.search);
@@ -51,7 +52,15 @@ const netflix =
 
 mount(
   params.get('surface') === 'popup' ? (
-    <Popup state={state} appUrl={params.get('app') ? 'about:blank' : null} />
+    <Popup
+      state={state}
+      appUrl={params.get('app') ? 'about:blank' : null}
+      featureAlert={(() => {
+        // ?alert=<feature>: a Premium feature alert in the popup (preview only).
+        const f = params.get('alert');
+        return isAlertFeature(f) ? { alert: { id: 'preview', feature: f }, onClose: noop, onUpgrade: noop } : null;
+      })()}
+    />
   ) : detail && netflix ? (
     <div className="surface surface--panel">
       <Glow />

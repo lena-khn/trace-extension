@@ -1590,3 +1590,109 @@ h3 {
 .currency-picker__name {
   color: var(--text-2);
 }
+
+/* ---------- Premium feature alert (popup, Free only): a compact card in the popup's column ---------- */
+
+.feature-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gap-s);
+  padding: var(--gap-m);
+  border-radius: var(--radius-bar);
+  animation: feature-alert-in var(--duration-in) var(--ease-out);
+}
+
+@keyframes feature-alert-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise));
+  }
+}
+
+.feature-alert__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--tag-height);
+  height: var(--tag-height);
+  border-radius: var(--radius-pill);
+  color: var(--red);
+  background: var(--red-soft);
+}
+
+.feature-alert__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gap-xs);
+}
+
+.feature-alert__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--gap-s);
+}
+
+.feature-alert__title {
+  font-size: var(--fs-body);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.feature-alert__badge {
+  flex: none;
+}
+
+.feature-alert__body {
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.feature-alert__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-xs);
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.feature-alert__link:hover,
+.feature-alert__link:focus-visible {
+  color: var(--red);
+}
+
+.feature-alert__close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--tag-height);
+  height: var(--tag-height);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.feature-alert__close:hover,
+.feature-alert__close:focus-visible {
+  color: var(--text);
+  background: var(--glass-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feature-alert {
+    animation: none;
+  }
+}
