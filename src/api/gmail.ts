@@ -44,20 +44,41 @@ export function gmailErrorMessage(reason: string): string {
 }
 
 /**
+ * A fixed code for why Chrome's Google window failed, safe to count in analytics (Chrome's own
+ * message is never sent). Messages are Chrome's launchWebAuthFlow errors.
+ */
+export function windowFailureReason(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  if (/could not be loaded/i.test(message)) return 'window_page_not_loaded';
+  if (/interaction required/i.test(message)) return 'window_interaction_required';
+  if (/timed? ?out/i.test(message)) return 'window_timed_out';
+  if (/redirect/i.test(message)) return 'window_redirect';
+  if (/another|in progress|already/i.test(message)) return 'window_already_open';
+  return 'window_other';
+}
+
+/** The callback's reason as a short code (letters, digits, underscores), for analytics. */
+export function callbackReasonCode(reason: string): string {
+  const code = reason.toLowerCase().replace(/[^a-z0-9_]+/g, '_').slice(0, 40);
+  return `callback_${code || 'unknown'}`;
+}
+
+/**
  * Connects a Gmail account through the backend. Google tokens are exchanged and stored on the
  * backend; the extension only learns whether it worked.
  * `loginHint`: the address to connect (reconnecting). `chooseAccount`: adding another inbox.
+ * On error, `reason` is a fixed code for analytics (never an address, URL or Chrome's text).
  */
 export async function connectGmail(options: { loginHint?: string; chooseAccount?: boolean } = {}): Promise<
-  ActionResult & { accountId?: string }
+  ActionResult & { accountId?: string; reason?: string }
 > {
-  if (!supabase) return { status: 'error', message: 'Trace is not set up in this build.' };
+  if (!supabase) return { status: 'error', message: 'Trace is not set up in this build.', reason: 'not_configured' };
 
   const { data, error } = await supabase.functions.invoke<{ url: string }>('gmail-oauth-start', {
     body: { returnUrl: gmailReturnUrl(), loginHint: options.loginHint, chooseAccount: options.chooseAccount === true },
   });
   if (error || !data?.url) {
-    return { status: 'error', message: 'Could not start the Gmail connection. Try again.' };
+    return { status: 'error', message: 'Could not start the Gmail connection. Try again.', reason: 'start_failed' };
   }
 
   let returned: string | undefined;
@@ -66,7 +87,11 @@ export async function connectGmail(options: { loginHint?: string; chooseAccount?
   } catch (caught) {
     if (isUserCancel(caught)) return { status: 'cancelled' };
     console.error('[gmail] Google window failed:', caught instanceof Error ? caught.message : String(caught));
-    return { status: 'error', message: 'The Gmail connection did not finish. Try again.' };
+    return {
+      status: 'error',
+      message: 'The Gmail connection did not finish. Try again.',
+      reason: windowFailureReason(caught),
+    };
   }
   if (!returned) return { status: 'cancelled' };
 
@@ -74,7 +99,7 @@ export async function connectGmail(options: { loginHint?: string; chooseAccount?
   if (result.status === 'cancelled') return result;
   if (result.status === 'error') {
     console.error('[gmail] connection failed', result.reason);
-    return { status: 'error', message: gmailErrorMessage(result.reason) };
+    return { status: 'error', message: gmailErrorMessage(result.reason), reason: callbackReasonCode(result.reason) };
   }
 
   // Start reading the new inbox now, the same call the app makes.

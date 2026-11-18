@@ -359,6 +359,7 @@ export function useTrace(): { view: ViewState; activity: Activity; actions: Acti
           trackLater('extension_error', {
             step: 'gmail_connect',
             error_code: 'gmail_connect_failed',
+            reason: r.reason ?? 'unknown',
           });
         if (r.status === 'done') await load(true);
         setActivity({
