@@ -345,11 +345,21 @@ const REASONS: Record<string, string> = {
   no_amount: 'No amount stated',
   status_unknown: 'Not clear it’s still running',
   no_evidence: 'No emails behind it',
+  // Why the server stopped counting it as running (20261119160000, 20261124090000), as in the Web App.
+  renewal_not_seen: 'Renewal not seen in your emails',
+  payment_failed_too_long: 'Payments failed for three weeks',
+  trial_ended: 'Free trial ended, no payment after it',
 };
+
+/** The reasons that say more than "not clear it's still running". */
+const STOPPED_REASONS = new Set(['renewal_not_seen', 'payment_failed_too_long', 'trial_ended']);
 
 /** Why a row isn't verified, in plain words: the first two reasons. */
 export function reasonText(reasons: string[]): string {
+  // A specific reason says more than "not clear it's still running".
+  const specific = reasons.some((r) => STOPPED_REASONS.has(r));
   return reasons
+    .filter((r) => !(specific && r === 'status_unknown'))
     .map((r) => REASONS[r])
     .filter(Boolean)
     .slice(0, 2)
