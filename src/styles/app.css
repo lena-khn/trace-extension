@@ -679,6 +679,115 @@ h3 {
   gap: var(--gap-s);
 }
 
+/* ---------- Popup: signed-out welcome ---------- */
+
+.popup--welcome {
+  gap: var(--gap-l);
+}
+
+.welcome__hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gap-s);
+}
+
+.welcome__orb {
+  width: var(--welcome-orb);
+  height: var(--welcome-orb);
+  margin-bottom: var(--gap-xs);
+  border-radius: var(--radius-orb);
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  background: linear-gradient(145deg, var(--avatar-from), var(--avatar-to));
+  box-shadow:
+    0 8px 24px var(--glow-red),
+    inset 0 1px 0 var(--glass-border-strong);
+}
+
+.welcome__title {
+  margin: 0;
+  font-size: var(--fs-welcome);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.welcome__accent {
+  color: var(--red);
+}
+
+.welcome__sub {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-body);
+  line-height: 1.5;
+}
+
+.welcome__perks {
+  list-style: none;
+  margin: 0;
+  padding: var(--gap-xs) var(--gap-m);
+  border-radius: var(--radius-bar);
+}
+
+.welcome__perk {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-m);
+  padding: var(--gap-m) 0;
+}
+
+.welcome__perk + .welcome__perk {
+  border-top: 1px solid var(--divider);
+}
+
+.welcome__icon {
+  width: var(--welcome-icon);
+  height: var(--welcome-icon);
+  flex: none;
+  border-radius: var(--radius-icon);
+  display: grid;
+  place-items: center;
+  color: var(--red);
+  background: var(--red-soft);
+  border: 1px solid var(--red-border);
+}
+
+.welcome__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.welcome__perk-title {
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+
+.welcome__perk-sub {
+  color: var(--text-2);
+  font-size: var(--fs-small);
+}
+
+.welcome__cta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-s);
+}
+
+.welcome__trust {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap-xs);
+  color: var(--text-3);
+  font-size: var(--fs-label);
+}
+
 /* ---------- Account menu ---------- */
 
 .header-wrap {

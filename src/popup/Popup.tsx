@@ -28,6 +28,8 @@ export function Popup({ state, appUrl = traceAppUrl }: { state: ViewState; appUr
 
   const newCount = state.kind === 'ready' ? (state.detections?.length ?? 0) : 0;
 
+  if (state.kind === 'signed-out') return <SignedOut onStart={() => openSidePanel(windowId)} />;
+
   return (
     <div className="surface surface--popup">
       <Glow />
@@ -72,6 +74,66 @@ export function Popup({ state, appUrl = traceAppUrl }: { state: ViewState; appUr
   );
 }
 
+const PERKS = [
+  { icon: 'wallet', title: 'One monthly total', text: 'Every subscription, added up for you' },
+  { icon: 'calendar', title: 'Free trials', text: 'See when each trial ends' },
+  { icon: 'trendUp', title: 'Price rises', text: 'Spot it when a plan costs more' },
+] as const;
+
+/**
+ * Signed out: a welcome card. Sign-in itself runs in the side panel (a popup closes when Google's
+ * window takes focus), so the button opens the side panel.
+ */
+function SignedOut({ onStart }: { onStart: () => void }) {
+  return (
+    <div className="surface surface--popup">
+      <Glow />
+      <div className="popup popup--welcome">
+        <span className="popup__brand rise">
+          <LogoMark size="popup" />
+          <span className="popup__logo">Trace</span>
+        </span>
+        <div className="welcome__hero rise" style={{ animationDelay: 'var(--stagger)' }}>
+          <div className="welcome__orb" aria-hidden="true">
+            <Icon name="sparkle" size={22} />
+          </div>
+          <h1 className="welcome__title">
+            Find every subscription <span className="welcome__accent">in your inbox</span>
+          </h1>
+          <p className="welcome__sub">Trace reads your receipts and shows what you pay each month.</p>
+        </div>
+        <ul className="welcome__perks glass">
+          {PERKS.map((p, i) => (
+            <li
+              key={p.title}
+              className="welcome__perk rise"
+              style={{ animationDelay: `calc(var(--stagger) * ${i + 2})` }}
+            >
+              <span className="welcome__icon">
+                <Icon name={p.icon} size={18} />
+              </span>
+              <span className="welcome__text">
+                <span className="welcome__perk-title">{p.title}</span>
+                <span className="welcome__perk-sub">{p.text}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <div className="welcome__cta rise" style={{ animationDelay: 'calc(var(--stagger) * 5)' }}>
+          <Button variant="light" block onClick={onStart}>
+            Get started
+            <Icon name="arrowRight" size={16} />
+          </Button>
+          <p className="welcome__trust">
+            <Icon name="lock" size={12} />
+            Sign in with Google · read-only Gmail access
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function summary(state: ViewState) {
   switch (state.kind) {
     case 'loading':
@@ -79,7 +141,7 @@ function summary(state: ViewState) {
     case 'not-configured':
       return <p className="body">This build isn’t set up yet.</p>;
     case 'signed-out':
-      return <p className="body">Sign in to see what your subscriptions cost each month.</p>;
+      return null;
     case 'error':
       return (
         <p className="body">{state.offline ? 'You’re offline.' : 'Couldn’t load Trace.'} Open Trace to try again.</p>
